@@ -233,3 +233,32 @@ select,input[type=color]{font:inherit;color:inherit;min-height:44px;width:100%;b
 .op .img.pano img{display:block;width:100%;height:84px;object-fit:cover}
 /* ventanas medianas: los botones van a los lados, para que no se monten ni tapen la cara */
 @media(min-width:821px) and (max-width:1500px){.arriba .seg{flex-direction:column;align-self:flex-start}.arriba .seg button{font-size:14px;min-height:40px;padding:0 10px}.arriba #sacoSeg{top:96px}}
+
+/* EXPOSICIÓN: una sala con los trajes de pie sobre el mismo piso */
+#expo{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr);color:#101a2c;overflow:hidden;--piso:176px;
+  background:linear-gradient(#e6ebf1 0,#d5dde7 calc(100% - var(--piso) - 40px),#b9c4d2 calc(100% - var(--piso) - 39px),#eef1f5 100%)}
+#expo header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:28px clamp(20px,4vw,56px) 0;position:relative;z-index:2}
+#expo h2{font-size:clamp(30px,3.6vw,48px);color:#101a2c;outline:0}#expo header p{margin-top:8px;font-size:17px;color:#3c4960;max-width:52ch}
+#expo .acc{display:flex;gap:8px;flex:none}#expo button{color:#101a2c}#expo .acc button,#expo nav button{background:#fff;border-color:#aebaca}
+#fila{list-style:none;margin:0;padding:0 clamp(12px,4vw,56px);display:flex;gap:clamp(4px,1.4vw,24px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:0 clamp(12px,4vw,56px);scrollbar-width:none;min-height:0}
+#fila::-webkit-scrollbar{display:none}
+#fila li{flex:0 0 clamp(210px,23vw,330px);scroll-snap-align:start;height:100%}
+#fila button{position:relative;width:100%;height:100%;border:0;background:none;padding:8px 0 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+#fila img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#fila button::before{content:"";position:absolute;left:14%;right:14%;bottom:calc(var(--piso) - 18px);height:30px;border-radius:50%;background:radial-gradient(closest-side,#0f1c3070,#0f1c3000)}
+#fila .pla{position:relative;flex:none;height:calc(var(--piso) - 34px);display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;padding:0 10px}
+#fila b{font:600 21px/1.15 "Bodoni Moda",Didot,Georgia,serif}#fila small{font-size:15px;line-height:1.35;color:#3c4960;max-width:26ch}
+#fila i{font-style:normal;font-weight:600;border:1px solid #16325c;border-radius:6px;padding:9px 18px;color:#16325c;background:#fff;transition:background .2s,color .2s}
+#fila button:hover i,#fila button:focus-visible i,#fila [aria-pressed=true] i{background:#16325c;color:#fff}
+#fila button:hover img{transform:scale(1.035)}#fila button:focus-visible{outline-offset:-4px}
+#expo nav{position:absolute;inset:auto 0 calc(var(--piso) + 22vh);display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;z-index:3}
+#expo nav button{pointer-events:auto;width:52px;height:52px;border-radius:50%;padding:0;font-size:22px;transition:opacity .2s}#expo nav button:disabled{opacity:0}
+#fila li{animation:llegar .7s calc(var(--i)*70ms) cubic-bezier(.2,.8,.2,1) backwards}@keyframes llegar{from{opacity:0;transform:translateX(46px)}}
+#expo.sale{pointer-events:none;opacity:0;transition:opacity .42s .2s}#expo.sale li:not(.va){opacity:0;transition:opacity .22s}#expo.sale .va img{transform:scale(1.07)}
+.quieto #fila li{animation:none}.tipo{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.crecida #expo,.grandes #expo{--piso:230px}.contraste #expo{background:#fff}.contraste #expo :is(small,p){color:#101a2c}
+@media(max-width:820px){#expo{--piso:164px}#expo header{display:grid;gap:12px;padding:16px 16px 0}#expo header p{font-size:15px;margin-top:4px}#expo .acc button{padding:0 12px;font-size:15px}
+  #fila{scroll-snap-type:x mandatory;padding:0 16vw;scroll-padding:0 16vw;gap:0}#fila li{flex-basis:68vw;scroll-snap-align:center}#expo nav{padding:0 8px}#expo nav button{width:44px;height:44px}}
+@media(max-height:560px){#expo{--piso:112px}#expo header{padding-top:10px}#expo header p,#fila small{display:none}#expo h2{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#fila li{animation:none}#fila img{transition:none}}
+@media print{#expo{display:none}}

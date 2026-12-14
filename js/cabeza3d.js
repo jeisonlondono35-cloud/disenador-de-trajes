@@ -1,7 +1,7 @@
 // CABEZA 3D: ajusta la cabeza de Google GNM (cráneo, orejas, mandíbula y cuello) a los puntos de una foto de frente y hasta cuatro de los lados (tres cuartos y perfil).
 const Cabeza3D = (() => {
   const LEJOS = 45, TOPE = .5, TOPE_LINEA = .35; let Z; const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const bytes = (s) => { const b = atob(s), n = b.length, r = new Uint8Array(n); for (let i = 0; i < n; i++) r[i] = b.charCodeAt(i); return r; };
   function abrir() {
     if (Z) return Z; const C = window.CABEZA3D, v = new Uint16Array(bytes(C.v).buffer), [a, b] = C.caja, V = new Float32Array(C.n * 3); for (let i = 0; i < V.length; i++) V[i] = a[i % 3] + v[i] / 65535 * (b[i % 3] - a[i % 3]);
     const B = new Int8Array(bytes(C.b).buffer), t = new Uint16Array(bytes(C.t).buffer), zona = bytes(C.zona), P = C.puntos.map((p) => { // unos puntos del párpado de abajo caen en el fondo del ojo: se llevan al borde de la piel

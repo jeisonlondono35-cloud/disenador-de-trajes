@@ -57,3 +57,9 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 ## Sitio web
 
 - Está en GitHub Pages: https://jeisonlondono35-cloud.github.io/disenador-de-trajes/ (repositorio `disenador-de-trajes`, rama `main`). Al subir un cambio a `main`, el sitio se actualiza en uno o dos minutos.
+
+## La exposición (lo primero que se ve)
+
+- Los trajes de la entrada están en `EXPO`, al final de `js/catalogo.js`: nombre, frase y con qué piezas, tela, pantalón y botones empieza.
+- Cada uno tiene su foto en `img/traje-<clave>.webp`, sacada del mismo modelo 3D. Si cambias cómo es un traje, hay que volver a sacar su foto.
+- Al elegir uno se configura paso a paso: piezas, saco, pantalón, botones, tela, camisa, zapatos, interior, detalles, persona, ocasión y pedido. El orden está en `TABS`, en `js/app.js`.

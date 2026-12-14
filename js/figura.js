@@ -109,11 +109,12 @@ function figura(d, o = {}) {
   });
 
   // pantalón
-  const py = 822, top = 366, rod = fx + (H - 24) * .12;
+  const [tA, tB] = ({ recto: [1.02, 1.06], entubado: [.86, .74], pinzas: [1.2, .78], amplio: [1.25, 1.45] }[d.pantalon] || [1, 1]).map((k) => k * tw), py = 822, top = 366, rod = fx + (H - 24) * .12;
   [-1, 1].forEach((s) => {
     const x = X(s);
-    h += g(`M200 ${top}L${x(W + 1)} ${top}C${x(H + 2)} 400 ${x(H + 3)} 440 ${x(H)} 490C${x(H - 4)} 580 ${x(rod + tw + 5)} 640 ${x(rod + tw + 2)} 680L${x(fx + tw)} ${py}Q${x(fx + 2)} ${py + 8} ${x(fx - tw + 2)} ${py - 2}L${x(rod - tw - 1)} 660C${x(13)} 590 ${x(4)} 520 200 484Z`, T, ln, .9);
+    h += g(`M200 ${top}L${x(W + 1)} ${top}C${x(H + 2)} 400 ${x(H + 3)} 440 ${x(H)} 490C${x(H - 4)} 580 ${x(rod + tA + 5)} 640 ${x(rod + (tA + tB) / 2 + 2)} 680L${x(fx + tB)} ${py}Q${x(fx + 2)} ${py + 8} ${x(fx - tB + 2)} ${py - 2}L${x(rod - (tA + tB) / 2 - 1)} 660C${x(13)} 590 ${x(4)} 520 200 484Z`, T, ln, .9);
     h += `<path d="M${x(W * .48)} 385C${x(H * .56)} 500 ${x(rod)} 620 ${x(fx + 1)} ${py}" fill="none" stroke="${ln}" opacity=".7"/>`;
+    if (d.pantalon === 'pinzas') h += `<path d="M${x(W * .34)} 378L${x(W * .4)} 440M${x(W * .68)} 378L${x(W * .74)} 428" fill="none" stroke="${ln}" stroke-width="2"/>`;
     if (d.raso === 'si') h += `<path d="M${x(H - 3)} 470C${x(H - 7)} 580 ${x(rod + tw + 1)} 640 ${x(rod + tw - 1)} 680L${x(fx + tw - 3)} ${py - 1}" fill="none" stroke="#0c0c0e" stroke-width="3.5"/>`;
   });
   h += `<path d="M200 384V470Q199 476 194 478" stroke="${ln}" fill="none" opacity=".7"/>`;

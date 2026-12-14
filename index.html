@@ -8,8 +8,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600&family=Pinyon+Script&display=swap">
 <link rel="stylesheet" href="css/estilos.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/GroundedSkybox.js">
+<link rel="preload" as="image" href="img/traje-ceremonia.webp">
+<link rel="preload" as="script" href="modelos/caballero.js" fetchpriority="low">
 </head>
 <body>
+<section id="expo" aria-labelledby="expoT">
+  <header><div><h2 id="expoT" tabindex="-1">Elige un traje para empezar</h2><p>Después le cambias las piezas, el pantalón, los botones y todo lo demás.</p></div>
+    <div class="acc"><button type="button" id="seguir" data-ir="seguir" hidden>Seguir con mi diseño</button><button type="button" data-ir="foto">Empezar con mi foto</button></div></header>
+  <ul id="fila" tabindex="-1"></ul>
+  <nav aria-label="Mover la fila de trajes"><button type="button" id="antes" aria-label="Trajes anteriores">←</button><button type="button" id="luego" aria-label="Más trajes">→</button></nav>
+</section>
 <a class="saltar" href="#cuerpo">Saltar a las opciones</a>
 <main>
   <section id="escenario" aria-label="Vista del diseño">
@@ -40,6 +52,7 @@
 </main>
 <dialog id="dialogo" aria-labelledby="dialogoT"></dialog>
 <script src="js/catalogo.js"></script>
+<script src="js/expo.js"></script>
 <script src="modelos/caritas.js"></script>
 <script src="js/detalles.js"></script>
 <script src="js/prendas3d.js"></script>

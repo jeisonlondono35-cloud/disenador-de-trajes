@@ -1,6 +1,7 @@
 // CATÁLOGO: aquí la empresa cambia telas, colores, zapatos y propuestas sin tocar el resto.
 const CAT = {
   pieza: [['2', 'Dos piezas', 'Saco y pantalón'], ['3', 'Tres piezas', 'Saco, chaleco y pantalón']],
+  pantalon: [['igual', 'El del corte', 'Sigue el corte del saco'], ['recto', 'Recto', 'El mismo ancho hasta abajo'], ['entubado', 'Entallado', 'Pegado a la pierna'], ['pinzas', 'Con pinzas', 'Amplio arriba, angosto abajo'], ['amplio', 'Amplio', 'Pierna ancha y suelta']],
   estilo: [
     ['clasico', 'Clásico inglés', 'Hombro estructurado, pantalón recto'],
     ['italiano', 'Italiano entallado', 'Cintura marcada, pantalón estrecho'],
@@ -79,7 +80,7 @@ const CUERPOS = {
   caballero: { estatura: 176, hombros: 46, pecho: 100, cintura: 86, cadera: 100, manga: 63, pierna: 80 }
 };
 
-const look = (o) => ({ patron: 'liso', material: 'lana', raso: 'no', chaleco: 'recto', colorChaleco: 'igual', forro: '#2f4f86', camisa: '#ffffff', cuello: 'corbata', patronCorbata: 'liso', panuelo: '#ffffff', flor: 'no', acabado: 'piel', suela: 'negra', ...o });
+const look = (o) => ({ pantalon: 'igual', colorPantalon: 'igual', patron: 'liso', material: 'lana', raso: 'no', chaleco: 'recto', colorChaleco: 'igual', forro: '#2f4f86', camisa: '#ffffff', cuello: 'corbata', patronCorbata: 'liso', panuelo: '#ffffff', flor: 'no', acabado: 'piel', suela: 'negra', ...o });
 
 // Cada ocasión: nombre, frase, escenario, colores del escenario y propuestas.
 const OCASIONES = {
@@ -132,3 +133,17 @@ function consejos(d) {
   if (d.raso === 'si' && d.patron !== 'liso') r.push('El raso en la solapa luce mejor con tela lisa.');
   return r;
 }
+
+// EXPOSICIÓN: los trajes que se ven al abrir la app. Cada uno tiene su foto en img/traje-<clave>.webp; si cambias cómo se ve uno, hay que volver a sacar su foto.
+const EXPO = [
+  { id: 'ceremonia', n: 'Tres piezas de ceremonia', q: 'Con chaleco y solapa de pico. Elegante aun sin el saco.', l: look({ pieza: '3', estilo: 'italiano', tela: '#1f2d4d', solapa: 'pico', botones: '1', boton: 'cuerno', colorCorbata: '#9aa0a8', flor: '#ffffff', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'natural' },
+  { id: 'clasico', n: 'Dos piezas clásico', q: 'El que sirve para casi todo, con pantalón recto.', l: look({ pieza: '2', estilo: 'clasico', pantalon: 'recto', tela: '#3d4046', solapa: 'muesca', botones: '2', boton: 'cuernoN', camisa: '#cfe0f2', colorCorbata: '#1f2d4d', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'boton' },
+  { id: 'esmoquin', n: 'Esmoquin', q: 'Solapa chal de raso y moño, para la noche.', l: look({ pieza: '2', estilo: 'italiano', tela: '#17171a', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'oxford', acabado: 'charol', colorZapato: '#17161a' }), pose: 'frente' },
+  { id: 'cruzado', n: 'Saco cruzado', q: 'Seis botones y solapa de pico. Se lleva cerrado.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'pinzas', tela: '#2c4436', solapa: 'pico', botones: '6', boton: 'cuerno', colorCorbata: '#c3a25a', zapato: 'monk', colorZapato: '#3b2418' }), pose: 'natural' },
+  { id: 'raya', n: 'Raya diplomática', q: 'Raya fina vertical, para negocios.', l: look({ pieza: '2', estilo: 'clasico', tela: '#1f2d4d', patron: 'raya', material: 'lana150', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#5a1a2a', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'cruzados' },
+  { id: 'real', n: 'Tres piezas azul real', q: 'Corte moderno. Aquí sin el saco, para ver el chaleco.', l: look({ pieza: '3', estilo: 'moderno', pantalon: 'entubado', tela: '#2f4f86', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#9aa0a8', zapato: 'brogue', colorZapato: '#8a5230' }), pose: 'caminando' },
+  { id: 'terciopelo', n: 'Saco de terciopelo', q: 'Vino con solapa negra de raso, para una gala.', l: look({ pieza: '2', estilo: 'italiano', tela: '#5a1a2a', colorPantalon: '#17171a', material: 'terciopelo', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'mocasin', acabado: 'charol', colorZapato: '#17161a' }), pose: 'boton' },
+  { id: 'lino', n: 'Lino relajado', q: 'Fresco y sin corbata, para tierra caliente.', l: look({ pieza: '2', estilo: 'holgado', pantalon: 'amplio', tela: '#d8cbb5', material: 'lino', solapa: 'muesca', botones: '2', boton: 'corozo', cuello: 'nada', panuelo: '#6b8fb5', zapato: 'mocasin', acabado: 'gamuza', colorZapato: '#b08b62' }), pose: 'atras' },
+  { id: 'gris', n: 'Italiano gris perla', q: 'Hombro suave y cintura marcada.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'entubado', tela: '#8b8f96', solapa: 'muesca', botones: '2', boton: 'cuernoN', colorCorbata: '#1f2d4d', zapato: 'derby', colorZapato: '#3b2418' }), pose: 'natural' },
+  { id: 'combinado', n: 'Saco y pantalón distintos', q: 'Saco a cuadros con pantalón camel y cuello abierto.', l: look({ pieza: '2', estilo: 'moderno', pantalon: 'recto', tela: '#2f4f86', patron: 'ventana', colorPantalon: '#b08b62', solapa: 'muesca', botones: '2', boton: 'cuernoM', cuello: 'nada', zapato: 'chelsea', colorZapato: '#3b2418' }), pose: 'natural' }
+];

@@ -52,7 +52,7 @@ const Vista3D = (() => {
     if (!QUIETO && caja.offsetParent && !document.hidden) girarBucle();
   }
   let giro = 0, vueltas = 0, parpadeo = 3000, turnoS = 0, nMueve = false, pintado = 0;
-  const dibujar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; ren.shadowMap.needsUpdate = true; retratar(); }); };
+  const dibujar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; if (!grupo && !cielo) return; ren.shadowMap.needsUpdate = true; retratar(); }); };
   // al girar con el dedo o el mouse no se dibuja aparte: el ciclo va a toda velocidad mientras la cámara se mueva
   const girada = () => { if (QUIETO || trazo) dibujar(); else mover(260); };
   const pelos = (f) => { grupo?.traverse((o) => { if (o.userData.hebras) o.geometry.setDrawRange(0, Math.ceil(o.userData.hebras * f / 6) * 6); }); };
@@ -77,7 +77,7 @@ const Vista3D = (() => {
   }
 
   async function iniciar(el) {
-    caja = el;
+    caja = el; { const d = ult.d; for (const f of [d.cuerpo, d.cara && 'cabeza', 'poses', 'tela-' + (d.material || 'lana'), 'tela-algodon', 'tela-satin']) if (f) modelo(f).catch(() => {}); } // todo baja a la vez, sin esperar turno
     T = await import(VERSION + 'build/three.module.js'); VIDA.uCab.value = new T.Vector3(); VIDA.uCue.value = new T.Vector3(156, 164, 0); VIDA.uOjo.value = [0, 1].map(() => new T.Vector4(0, -99, 0, 1));
     addEventListener('pointermove', (e) => { const r = caja.getBoundingClientRect(); mira.x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); mira.y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - .7)); });
     ({ OrbitControls: OC } = await import(VERSION + 'examples/jsm/controls/OrbitControls.js'));
@@ -193,6 +193,17 @@ const Vista3D = (() => {
       return [dx, dy, dz].map((v) => Math.max(-1.1, Math.min(1.1, v))).map((v, q) => (q ? v : s * Math.abs(v) * Math.sign(v * s || 1)));
     });
   }
+  // Los sombreadores se mandan a preparar todos a la vez apenas hay materiales, mientras se arma la cara y la tela.
+  // Si no, la tarjeta los prepara uno por uno en el primer cuadro y la página se congela varios segundos.
+  let tibio = null;
+  function calentar(m) {
+    const g = new T.Group(), geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); for (const k of ['normal', 'color']) geo.setAttribute(k, new T.Float32BufferAttribute(9, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(6, 2));
+    const pelo = m.matPelo(), F = (o) => new T.MeshPhysicalMaterial(o); for (const mat of [...Object.values(m.mat), pelo, F({ map: m.tC, bumpMap: m.tC, side: T.DoubleSide, clearcoat: .3 }), F({ side: T.DoubleSide }), F({}), F({ side: T.DoubleSide, sheen: 1 })]) g.add(new T.Mesh(geo, mat));
+    const sg = new T.Group(); for (const o of m.mallas) if (o.customDepthMaterial) { const s = o.customDepthMaterial; s.map = o.material.map; s.side = o.material.side; sg.add(new T.Mesh(geo, s)); }
+    for (const con of [1, 0]) for (const side of [T.BackSide, T.DoubleSide, T.FrontSide]) sg.add(new T.Mesh(geo, new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: con ? m.tC : null, side })));
+    const rt = new T.WebGLRenderTarget(4, 4), L = [g]; ren.compile(g, cam, esc); ren.compile(esc, cam); ren.setRenderTarget(rt); ren.compile(sg, cam, esc); ren.setRenderTarget(null); L.push(sg);
+    tibio = { L, pelo, rt, geo };
+  }
   async function cargar(tipo, rostro) {
     await modelo(tipo); let mezcla = null, M = window.MODELO3D[tipo]; const im = {}; M = { ...M, geo: { ...M.geo, cuerpo: relajar(suavizar(suavizar(M.geo.cuerpo), (y) => y < 48)) } };
     if (MEZCLAS[rostro]) { // cara nueva hecha con la forma y la piel de dos modelos
@@ -212,7 +223,7 @@ const Vista3D = (() => {
     m.tV = cruda();
     // frente del saco (0), del chaleco (1) y los de la versión anterior, para la transición
     { const W = Frente3D.W, H = Frente3D.H; m.f = [0, 1].map(() => ({ tc: plana(W, H, 1), tr: plana(W / 2, H / 2), tv: plana(W, H, 1), trv: plana(W / 2, H / 2), id: '', idv: '', bot: null, botv: null })); }
-    m.U = { uPrev: { value: m.tV }, uPaso: { value: 1 }, uDet: { value: nor(im.detalle) }, uSin: { value: 0 }, uCamisa: { value: new T.Color() }, uChaleco: { value: new T.Color() }, uIgual: { value: 1 }, uAlto: { value: 180 }, uAxila: { value: 17 }, uF0: { value: m.f[0].tc }, uF1: { value: m.f[1].tc }, uR0: { value: m.f[0].tr }, uR1: { value: m.f[1].tr }, uV0: { value: m.f[0].tv }, uV1: { value: m.f[1].tv }, uBor: { value: tex(Frente3D.borrador(tipo)) }, uRango: { value: new T.Vector2(-6, 186) }, uLinea: { value: null }, uCraneo: { value: new T.Vector4() }, uPelo: { value: new T.Color() }, uVello: { value: 0 }, uCorto: { value: 0 }, uFoto: { value: null }, uPro: { value: new T.Matrix4() }, uHayFoto: { value: 0 }, uFoto2: { value: null }, uPro2: { value: [0, 1, 2, 3].map(() => new T.Matrix4()) }, uDir2: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 0, 1)) }, uEsp2: { value: 0 }, uRapa: { value: new Float32Array(12).fill(1) }, uRapaY: { value: new T.Vector2(160, 10) }, uHay2: { value: 0 }, uZOre: { value: 0 }, uIni: { value: null }, uLiso: { value: 0 }, uVuelta: { value: 0 }, uCam: { value: 0 }, uCamV: { value: 0 }, uPantalon: { value: new T.Color() }, uPanIgual: { value: 1 }, uCinto: { value: new T.Color() }, uFosa: { value: [0, 1].map(() => new T.Vector3(0, -99, 0)) } };
+    m.U = { uPrev: { value: m.tV }, uPaso: { value: 1 }, uDet: { value: nor(im.detalle) }, uSin: { value: 0 }, uPinza: { value: 0 }, uCamisa: { value: new T.Color() }, uChaleco: { value: new T.Color() }, uIgual: { value: 1 }, uAlto: { value: 180 }, uAxila: { value: 17 }, uF0: { value: m.f[0].tc }, uF1: { value: m.f[1].tc }, uR0: { value: m.f[0].tr }, uR1: { value: m.f[1].tr }, uV0: { value: m.f[0].tv }, uV1: { value: m.f[1].tv }, uBor: { value: tex(Frente3D.borrador(tipo)) }, uRango: { value: new T.Vector2(-6, 186) }, uLinea: { value: null }, uCraneo: { value: new T.Vector4() }, uPelo: { value: new T.Color() }, uVello: { value: 0 }, uCorto: { value: 0 }, uFoto: { value: null }, uPro: { value: new T.Matrix4() }, uHayFoto: { value: 0 }, uFoto2: { value: null }, uPro2: { value: [0, 1, 2, 3].map(() => new T.Matrix4()) }, uDir2: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 0, 1)) }, uEsp2: { value: 0 }, uRapa: { value: new Float32Array(12).fill(1) }, uRapaY: { value: new T.Vector2(160, 10) }, uHay2: { value: 0 }, uZOre: { value: 0 }, uIni: { value: null }, uLiso: { value: 0 }, uVuelta: { value: 0 }, uCam: { value: 0 }, uCamV: { value: 0 }, uPantalon: { value: new T.Color() }, uPanIgual: { value: 1 }, uCinto: { value: new T.Color() }, uFosa: { value: [0, 1].map(() => new T.Vector3(0, -99, 0)) } };
     m.U.uIni.value = tex(lienzo(4), 1);
     { const a = new Float32Array(128); for (let i = 0; i < 128; i++) a[i] = Cabello3D.linea(i / 127 * 180); const t = new T.DataTexture(a, 128, 1, T.RedFormat, T.FloatType); t.needsUpdate = true; m.U.uLinea.value = t; }
     const nC = nor(im.normal), nK = nor(im.cabezaN), F = (o) => new T.MeshPhysicalMaterial(o), n = (k) => new T.Vector2(k, k);
@@ -253,15 +264,15 @@ const Vista3D = (() => {
     const hilo = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); hilo.needsUpdate = true;
     const animable = (mat, saco) => {
       const tela = mat.userData.tela = { uTela: { value: hilo }, uTelaK: { value: new T.Vector3(6, 0, 0) } };
-      mat.customProgramCacheKey = () => 'sastre10' + saco;
+      mat.customProgramCacheKey = () => 'sastre11' + saco;
       mat.onBeforeCompile = (h) => {
         Object.assign(h.uniforms, m.U, tela);
         viva(h); h.vertexShader = h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${saco ? 'transformed += sinTapa * uLiso + pechoD * uCam * uSin;' : 'transformed += normal * .24 * step(.8, brazo); // el puño queda por fuera de la muñeca'}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${saco ? 'if (uLiso > 0. && dot(lisoN, lisoN) > .1) objectNormal = normalize(mix(objectNormal, lisoN, uLiso)); float gPe = length(pechoN) * uCam * uSin; if (gPe > .01) objectNormal = normalize(mix(objectNormal, normalize(pechoN), gPe));' : ''}`); h.vertexShader = 'attribute vec3 sinTapa,lisoN,pechoD,pechoN;uniform float uLiso,uCam,uSin;attribute vec3 cero;attribute float frente,pant;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;\n' + h.vertexShader.replace('#include <project_vertex>', 'vB=brazo;vPa=pant;vQ=position;vO=cero;vF=frente;vEx=normalMatrix*vec3(1.,0.,0.);vEy=normalMatrix*vec3(0.,1.,0.);\n#include <project_vertex>');
-        h.fragmentShader = 'uniform sampler2D uTela;uniform vec3 uTelaK;uniform sampler2D uPrev,uDet;uniform sampler2D uIni;uniform float uPaso,uSin,uIgual,uAlto,uAxila,uVuelta,uCam,uCamV,uPanIgual;uniform vec3 uCamisa,uChaleco,uPantalon,uCinto;uniform sampler2D uF0,uF1,uR0,uR1,uV0,uV1,uBor;uniform vec2 uRango;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;vec2 gPu;float gPa,gCh,gBo,gRa;vec4 gRe;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        h.fragmentShader = 'uniform sampler2D uTela;uniform vec3 uTelaK;uniform sampler2D uPrev,uDet;uniform sampler2D uIni;uniform float uPaso,uSin,uIgual,uAlto,uAxila,uVuelta,uPinza,uCam,uCamV,uPanIgual;uniform vec3 uCamisa,uChaleco,uPantalon,uCinto;uniform sampler2D uF0,uF1,uR0,uR1,uV0,uV1,uBor;uniform vec2 uRango;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;vec2 gPu;float gPa,gCh,gBo,gRa;vec4 gRe;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           float cinta = mix(uRango.x, uRango.y, uPaso) + sin(vQ.x * .35 + vQ.z * .3) * 1.6;
           gPu = vec2((vO.x + 20.) / 40., (vO.y - 84.) / 74.); gCh = 0.; gPa = 0.; gRa = 0.;
           ${saco ? 'if (uSin > 0. && clamp((150. * uAlto / 180. - vQ.y) / (74. * uAlto / 180.), 0., 1.) < uSin * 1.02) gCh = 1.;' : 'if (uSin > .5) gCh = 1.;'}
-          float den = step(0., gPu.x) * step(gPu.x, 1.) * step(0., gPu.y) * step(gPu.y, 1.) * mix(smoothstep(.12, .34, vF), smoothstep(-.05, .1, vF), gCh) * step(vB, mix(.4, .7, gCh));
+          float den = step(0., gPu.x) * step(gPu.x, 1.) * step(0., gPu.y) * step(gPu.y, 1.) * mix(smoothstep(.12, .34, vF), smoothstep(-.05, .1, vF), gCh) * step(vB, mix(.4, .7, gCh));${saco ? '' : ' den *= 1. - smoothstep(150.6, 151.6, vO.y) * smoothstep(5.2, 5.7, abs(vO.x));'} // el cuello de la camisa no recibe el dibujo de la solapa
           gBo = den * texture2D(uBor, gPu).r;
           if (uPaso < 1. && vQ.y > cinta) diffuseColor.rgb = texture2D(uPrev, vMapUv).rgb;
           ${saco ? `float gPan = pow(clamp(texture2D(uDet, vMapUv).g * 2., .45, 1.3), 1.8); if (vPa > .5 && vPa < 1.5 && uPanIgual < .5) diffuseColor.rgb = uPantalon * gPan;
@@ -287,7 +298,7 @@ const Vista3D = (() => {
           diffuseColor.rgb *= max(.25, mix(1., texture2D(uTela, vMapUv * uTelaK.x).b * 1.99, uTelaK.z * (1. - .9 * gRa)));
           diffuseColor.rgb *= 1. + (texture2D(uTela, vMapUv * uTelaK.x * .137 + .31).b - .5) * .22 * uTelaK.z * (1. - gRa); // vetas suaves del paño
           if (uPaso < 1.) totalEmissiveRadiance += vec3(.45, .65, 1.) * smoothstep(1.3, 0., abs(vQ.y - cinta));
-          ${saco ? `if (uVuelta > 0. && vB < .3 && vQ.y < 30.) { float b = vQ.y - 12.2; diffuseColor.rgb *= 1. - uVuelta * (.62 * smoothstep(.55, .0, b) * smoothstep(-.12, .05, b) + .0) ; diffuseColor.rgb *= 1. + uVuelta * .16 * smoothstep(.25, .0, abs(b + .25)); }` : `if (vB > .8 && vO.x > 20. && vO.x * .565 + vO.z * .825 > 16.3) { // iniciales bordadas en el puño
+          ${saco ? `if (uPinza > 0. && vPa > .5 && vPa < 1.5 && vO.z > 0.) { float ax = abs(vO.x), al = smoothstep(66., 82., vO.y); diffuseColor.rgb *= 1. - uPinza * al * (.5 * exp(-pow((ax - 5.6 - (96. - vO.y) * .03) / .2, 2.)) + .42 * exp(-pow((ax - 9. - (96. - vO.y) * .03) / .2, 2.))) ; diffuseColor.rgb *= 1. + uPinza * al * .14 * (exp(-pow((ax - 6.2) / .5, 2.)) + exp(-pow((ax - 9.6) / .5, 2.))); } if (uVuelta > 0. && vB < .3 && vQ.y < 30.) { float b = vQ.y - 12.2; diffuseColor.rgb *= 1. - uVuelta * (.62 * smoothstep(.55, .0, b) * smoothstep(-.12, .05, b) + .0) ; diffuseColor.rgb *= 1. + uVuelta * .16 * smoothstep(.25, .0, abs(b + .25)); }` : `if (vB > .8 && vO.x > 20. && vO.x * .565 + vO.z * .825 > 16.3) { // iniciales bordadas en el puño
             vec2 p = vec2(vO.x * .825 - vO.z * .565, vO.y) - vec2(23., 87.1); float ca = cos(.42), sa = sin(.42); p = vec2(p.x * ca + p.y * sa, -p.x * sa + p.y * ca); vec2 u = p / vec2(2.5, 1.25) + .5;
             if (u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1.) { vec4 s = texture2D(uIni, u); diffuseColor.rgb = mix(diffuseColor.rgb, s.rgb, s.a); } }`}`)
           .replace('#include <normal_fragment_begin>', 'bool gCara = gl_FrontFacing || (uCam * uSin > .5 && vO.z > 1. && abs(vO.x) < 15. && vO.y > 112. && vO.y < 154.);\n' + T.ShaderChunk.normal_fragment_begin.replaceAll('gl_FrontFacing', 'gCara'))
@@ -331,8 +342,8 @@ const Vista3D = (() => {
       #include <opaque_fragment>`); };
     m.viva(m.mat.craneo, 'craneo', (h) => {
       Object.assign(h.uniforms, m.U); m.U.uFoto.value = m.mat.cara.map;
-      h.vertexShader = 'attribute float aZona;varying float vZona;varying vec3 vQ,vNq;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvNq = normal; vZona = aZona; vQ = position;');
-      h.fragmentShader = `uniform sampler2D uLinea,uFoto,uFoto2;uniform vec4 uCraneo;uniform vec3 uPelo,uDir2[4],uFosa[2];uniform vec2 uRapaY;uniform float uRapa[12],uVello,uCorto,uHayFoto,uHay2,uEsp2,uZOre;uniform mat4 uPro,uPro2[4];varying vec3 vQ,vNq;varying float vZona;vec3 gFo,gPi;float gA,gSo,gNa;
+      h.vertexShader = 'attribute float aZona,aCue;varying float vZona,vCue;varying vec3 vQ,vNq;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvNq = normal; vZona = aZona; vCue = aCue; vQ = position;');
+      h.fragmentShader = `uniform sampler2D uLinea,uFoto,uFoto2;uniform vec4 uCraneo;uniform vec3 uPelo,uDir2[4],uFosa[2];uniform vec2 uRapaY;uniform float uRapa[12],uVello,uCorto,uHayFoto,uHay2,uEsp2,uZOre;uniform mat4 uPro,uPro2[4];varying vec3 vQ,vNq;varying float vZona,vCue;vec3 gFo,gPi;float gA,gSo,gNa;
         float azar3(vec3 p) { p = fract(floor(p) * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
         float grano(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(azar3(i), azar3(i + vec3(1., 0., 0.)), f.x), mix(azar3(i + vec3(0., 1., 0.)), azar3(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(azar3(i + vec3(0., 0., 1.)), azar3(i + vec3(1., 0., 1.)), f.x), mix(azar3(i + vec3(0., 1., 1.)), azar3(i + vec3(1.)), f.x), f.y), f.z); }\n` + h.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -342,12 +353,19 @@ const Vista3D = (() => {
           gFo = vec3(0.); gA = 0.;
           if (uHay2 > .5) { float W = 0., mx = 0.; for (int i = 0; i < 4; i++) { if (float(i) >= uHay2) break; float la = uEsp2 > .5 && vQ.x * uDir2[i].x < 0. ? -1. : 1., ca = dot(vec3(n.x * la, n.yz), uDir2[i]); vec4 pu = uPro2[i] * vec4(vQ.x * la, vQ.yz, 1.); vec2 u = clamp(pu.xy / pu.w, 0., 1.); vec4 f = texture2D(uFoto2, (u + vec2(i == 1 || i == 3 ? 1. : 0., i > 1 ? 1. : 0.)) * .5); float w = f.a * smoothstep(.12, .5, ca), p = w * ca * ca * ca * ca; gFo += f.rgb * p; W += p; mx = max(mx, w); } gFo /= max(W, 1e-4); gA = mx * .85 * smoothstep(uZOre + .2, uZOre + 1.5, vQ.z) * (1. - oreja); }
           vec4 pv = uPro * vec4(vQ, 1.); vec4 g = texture2D(uFoto, pv.xy / pv.w); float a1 = g.a * uHayFoto * (1. - oreja) * smoothstep(uCraneo.z - .5, uCraneo.z + 2., vQ.z) * mix(smoothstep(.12, .72, n.z), smoothstep(.3, .75, n.z), min(uHay2, 1.)); a1 = max(a1, g.a * uHayFoto * (1. - oreja) * (1. - smoothstep(.5, .85, abs(vQ.x) / uCraneo.y)) * smoothstep(uCraneo.w - .6, uCraneo.w + .4, vQ.y) * smoothstep(uCraneo.x + .5, uCraneo.x - 1., vQ.y) * smoothstep(uCraneo.z + 2., uCraneo.z + 3.5, vQ.z)); if (vZona > 1.5) a1 = 1.;
-          gFo = mix(gFo, g.rgb, a1 / max(a1 + gA * (1. - a1), .001)); gA = a1 + gA * (1. - a1); gNa = 1. - .72 * smoothstep(1.25, .6, min(distance(vQ, uFosa[0]), distance(vQ, uFosa[1]))) * (1. - gA) * uHayFoto; diffuseColor.rgb = mix(diffuseColor.rgb, gFo * .3, gA) * gNa; }`)
+          gFo = mix(gFo, g.rgb, a1 / max(a1 + gA * (1. - a1), .001)); gA = (a1 + gA * (1. - a1)) * (1. - vCue) * (1. - smoothstep(.3, .62, -normalize(vNq).y) * smoothstep(-4.2, -5.6, vQ.y - uFosa[0].y)); gNa = 1. - .72 * smoothstep(1.25, .6, min(distance(vQ, uFosa[0]), distance(vQ, uFosa[1]))) * (1. - gA) * uHayFoto; diffuseColor.rgb = mix(diffuseColor.rgb, gFo * .3, gA) * gNa; }`)
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 1. - .85 * gA * (1. - smoothstep(.03, .2, dot(gFo, vec3(.3, .59, .11))));') // lo oscuro de la foto (iris, cejas, bigote) no lleva velo de brillo
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor * gPi * (1. - gSo); totalEmissiveRadiance = mix(totalEmissiveRadiance, gFo * .6, gA) * gNa;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { float e = .05, p0 = grano(vQ * 11.), fr = 1. - gSo; vec3 d = vec3(grano((vQ + vec3(e, 0., 0.)) * 11.) - p0, grano((vQ + vec3(0., e, 0.)) * 11.) - p0, grano((vQ + vec3(0., 0., e)) * 11.) - p0); normal = normalize(normal - (viewMatrix * vec4(d, 0.)).xyz * .16 * fr); }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           { float gr = grano(vQ * 5.) * .5 + grano(vQ * 17.) * .5, te = smoothstep(3.2, 0., abs(vQ.x)) * smoothstep(uCraneo.z + 4., uCraneo.z + 8., vQ.z); roughnessFactor = mix(.7, .46, te) + (gr - .5) * .22; if (vZona > 1.5 && vZona < 2.5) roughnessFactor = .14; }`); carne(h, ' * (1. - gSo)');
+    });
+    // manos: sombra donde entran al puño y sin la raya marcada del dorso
+    m.viva(m.mat.piel, 'piel', (h) => {
+      h.uniforms.uAlto = m.U.uAlto; h.vertexShader = 'attribute vec3 cero;varying vec3 vO;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = cero;');
+      h.fragmentShader = 'uniform float uAlto;varying vec3 vO;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        float gMu = (vO.y + (abs(vO.x) - 25.) * .16 - vO.z * .06) * 181. / uAlto; float gOs = mix(1., .3, smoothstep(83.2, 86.4, gMu)) * mix(1., .86, smoothstep(80.5, 84., gMu)); diffuseColor.rgb *= mix(vec3(1.), pow(vec3(gOs), vec3(.82, 1., 1.06)), step(15., abs(vO.x)));`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= gOs;').replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1., .22, smoothstep(76.5, 78.5, gMu));'));
     });
     m.viva(m.mat.ojo, 'ojo'); m.viva(m.mat.cara, 'cara', (h) => { // el borde de la foto se disuelve en la cabeza
       h.vertexShader = 'attribute float aBorde;varying float vBorde;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBorde = aBorde;');
@@ -391,7 +409,7 @@ const Vista3D = (() => {
       m.vello = G.cabeza.b.map((_, i) => { const u = G.cabeza.u[i * 2] * 64 | 0, v = (1 - G.cabeza.u[i * 2 + 1]) * 64 | 0; return v > 37 || v < 0 || u < 0 || u > 63 ? 0 : 1 - suave(a, b, D[(v * 64 + u) * 4]); }); m.craneo = [0, G.h.Head[1] + 8, G.h.Head[2] + 1.5]; }
     let s = 0, c = 0; const p = G.cuerpo.p; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 18 && p[i + 1] < 40) { s += Math.abs(p[i]); c++; } m.eje = s / c;
     m.alto = 0; for (const q of [G.cabeza.p]) for (let i = 1; i < q.length; i += 3) m.alto = Math.max(m.alto, q[i]); m.U.uAlto.value = m.alto;
-    return m;
+    if (!tibio) calentar(m); return m;
   }
 
   // Reconstruye la piel que el modelo trae tapada por pelo pintado, extendiendo el color de la piel vecina.
@@ -479,7 +497,7 @@ const Vista3D = (() => {
 
   async function calzar(m, d) {
     m.pies ||= [0, 1].map(() => { const g = new T.Group(); m.g.add(g); return g; });
-    const viejos = m.zapatos || [], p = m.pie, L = m.tipo === 'dama' ? { tacon: 21, kitten: 22.4 }[d.zapato] || 23.8 : p.L, piel = await Zapato3D.dibujo(T, d, L), nuevos = []; for (const t of [piel.map, piel.bumpMap]) { await respiro(); ren.initTexture(t); } for (const s of [1, -1]) { await Tintas.turno(); nuevos.push([s].map((s) => { const g = Zapato3D.construir(T, d, L, piel), o = new T.Group(); o.add(g); g.position.z = p.L - L; o.position.set(p.x * s, 0, p.z); o.rotation.y = p.g * s; o.scale.x = s; o.visible = !viejos.length; m.pies[s > 0 ? 0 : 1].add(o); return o; })[0]); } m.zapatos = nuevos; m.largoPie = L; m.mediaDe = d.tela;
+    const viejos = m.zapatos || [], p = m.pie, L = m.tipo === 'dama' ? { tacon: 21, kitten: 22.4 }[d.zapato] || 23.8 : p.L, piel = await Zapato3D.dibujo(T, d, L), nuevos = []; for (const t of [piel.map, piel.bumpMap]) { await respiro(); ren.initTexture(t); } for (const s of [1, -1]) { await Tintas.turno(); nuevos.push([s].map((s) => { const g = Zapato3D.construir(T, d, L, piel), o = new T.Group(); o.add(g); g.position.z = p.L - L; o.position.set(p.x * s, 0, p.z); o.rotation.y = p.g * s; o.scale.x = s; o.visible = !viejos.length; m.pies[s > 0 ? 0 : 1].add(o); return o; })[0]); } m.zapatos = nuevos; m.bulto = bulto(m, nuevos[0]); m.largoPie = L; m.mediaDe = d.tela;
     if (!viejos.length) return;
     if (anims.zapatos) { for (const g of m.pies) for (const o of [...g.children]) if (!nuevos.includes(o)) quitar(o); /* también el par que todavía iba saliendo */ animar('zapatos', 10, () => nuevos.forEach((o) => { o.visible = true; o.position.y = 0; o.position.z = p.z; })); return; }
     nuevos.forEach((o) => { o.visible = false; });
@@ -570,6 +588,29 @@ const Vista3D = (() => {
   }
 
   // --- medidas ---
+  // ancho del pantalón: cuánto se abre en el muslo y en el ruedo
+  const pierna = (d) => ({ recto: [1, 1.04], entubado: [.9, .84], pinzas: [1.13, .88], amplio: [1.16, 1.32] })[d.pantalon] || { clasico: [1.04, 1.04], italiano: [.94, .94], moderno: [.9, .9], holgado: [1.15, 1.15] }[d.estilo];
+  // --- muñecas y tobillos ---
+  // Muñeca: la mano se angosta antes de entrar al puño. Cada punto se acerca al centro de su propio anillo, así sirve en cualquier pose.
+  function anillos(m) {
+    const a = m.geo.cuerpo.p, b = m.mallas.find((o) => !o.userData.zona).userData.brazo, e = m.alto / 180, usa = (k) => { const s = new Set(); for (const o of m.mallas) if (o.material === m.mat[k]) for (const v of o.geometry.index.array) s.add(v); return [...s].filter((v) => b[v] > .5 && a[v * 3 + 1] > 77 * e && a[v * 3 + 1] < 91 * e); }, ll = (v) => Math.round(a[v * 3] * 50) + ',' + Math.round(a[v * 3 + 1] * 50) + ',' + Math.round(a[v * 3 + 2] * 50), piel = usa('piel'), sitio = new Set(piel.map(ll)), todos = [...piel, ...usa('camisa').filter((v) => sitio.has(ll(v)))], R = {};
+    // la altura se mide a lo largo del antebrazo, que baja un poco inclinado
+    const t = (v) => a[v * 3 + 1] / e + (25 - Math.abs(a[v * 3]) / e) * -.22;
+    for (const v of piel) { const x = Math.abs(a[v * 3]) / e, k = (a[v * 3] > 0 ? 100 : 0) + Math.round(t(v)); if (t(v) > 81 || x > 21.5) (R[k] ||= []).push(v); }
+    const C = {}; for (const k in R) { const A = R[k].sort((p, q) => Math.atan2(a[p * 3 + 2] - 2.5, Math.abs(a[p * 3]) - 24) - Math.atan2(a[q * 3 + 2] - 2.5, Math.abs(a[q * 3]) - 24)); C[k] = Array.from({ length: 12 }, (_, i) => A[i * A.length / 12 | 0]); }
+    return { C, L: todos.map((v) => { const y = t(v), s = a[v * 3] > 0 ? 100 : 0, k0 = Math.floor(y), n = (q) => { for (let j = 0; j < 8; j++) { if (C[s + q - j]) return s + q - j; if (C[s + q + j]) return s + q + j; } }; return [v, n(k0), n(k0 + 1), y - k0, 1 - .24 * suave(79.5, 86.5, y)]; }).filter((q) => q[4] < .999) };
+  }
+  function afinar(m, p) {
+    const A = m.anillos ||= anillos(m), K = {}; for (const k in A.C) { let x = 0, y = 0, z = 0; for (const v of A.C[k]) { x += p[v * 3]; y += p[v * 3 + 1]; z += p[v * 3 + 2]; } K[k] = [x / 12, y / 12, z / 12]; }
+    for (const [v, i, j, f, k] of A.L) { const a = K[i], b = K[j]; for (let q = 0; q < 3; q++) { const c = a[q] + (b[q] - a[q]) * f; p[v * 3 + q] = c + (p[v * 3 + q] - c) * k; } }
+  }
+  // Tobillo: cuánto ocupa el zapato a cada altura y hacia cada lado, para que el pantalón caiga por fuera
+  function bulto(m, o) {
+    const R = new Float32Array(24 * 48), q = new T.Vector3(), M = new T.Matrix4(); o.updateMatrix(); o.traverse((h) => { if (h !== o) h.updateMatrix(); });
+    o.traverse((h) => { if (!h.isMesh) return; M.copy(h.matrix); for (let g = h.parent; g; g = g.parent) { M.premultiply(g.matrix); if (g === o) break; } const p = h.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(M); const x = Math.abs(q.x) - m.eje, y = Math.floor(q.y), z = q.z + 1; if (y < 0 || y > 23) continue; const g = Math.floor((Math.atan2(z, x) / 6.2832 + 1) * 48) % 48; R[y * 48 + g] = Math.max(R[y * 48 + g], Math.hypot(x, z)); } });
+    const S = new Float32Array(24 * 48); for (let y = 0; y < 24; y++) for (let g = 0; g < 48; g++) { let v = 0; for (let j = 0; j <= 1; j++) for (let k = -2; k <= 2; k++) v = Math.max(v, (R[Math.min(23, y + j) * 48 + (g + k + 48) % 48] || 0) * (1 - Math.abs(k) * .02)); S[y * 48 + g] = v; } return S;
+  }
+  const radio = (S, x, y, z) => { const g = (Math.atan2(z, x) / 6.2832 + 1) * 48 - .5, i = Math.floor(g), f = g - i, Y = Math.max(0, Math.min(22.99, y - .5)), j = Math.floor(Y), h = Y - j, v = (a, b) => S[a * 48 + (b + 48) % 48]; return (v(j, i) * (1 - f) + v(j, i + 1) * f) * (1 - h) + (v(j + 1, i) * (1 - f) + v(j + 1, i + 1) * f) * h; };
   function deformar(m, d, sin = m.sin || 0) {
     const B = CUERPOS[m.tipo], esq = d.estatura / B.estatura, r = (k) => d[k] / B[k] / esq, H = m.alto / 180;
     const [fp, fl] = { clasico: [1, 1.04], italiano: [.97, .94], moderno: [.95, .9], holgado: [1.06, 1.15] }[d.estilo];
@@ -577,7 +618,7 @@ const Vista3D = (() => {
     const K = [[62, 1], [90, fh], [110, fw], [131, fc], [144, fs], [153, 1]].map(([y, f]) => [y * H, f]);
     const f = (y) => { if (y <= K[0][0]) return 1; for (let i = 1; i < K.length; i++) if (y < K[i][0]) { const t = suave(K[i - 1][0], K[i][0], y); return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * t; } return 1; };
     const pa = (d.barriga || 0), PD = m.poseD, PN = m.poseN, NR = m.geo.cuerpo.n;
-    const pl = fl * (1 + Math.max(-.06, fh - 1) * .55); const cad = 17 * Math.max(0, fh - 1, fw - 1), hom = 19 * (fs - 1);
+    const [pA, pB] = m.pierna || pierna(d), pk = 1 + Math.max(-.06, fh - 1) * .55; const cad = 17 * Math.max(0, fh - 1, fw - 1), hom = 19 * (fs - 1);
     m.U.uAxila.value = (m.tipo === 'dama' ? 13.6 : 16.6) * (fc + fs) / 2;
     for (const o of m.mallas) {
       const a = o.userData.base, b = o.userData.brazo, p = o.geometry.attributes.position.array, pan = o.userData.zona ? null : m.islas?.pantalon;
@@ -585,11 +626,15 @@ const Vista3D = (() => {
         let x = a[i], y = a[i + 1], z = a[i + 2]; const s = Math.sign(x), w = b[v], cad0 = sin * (pan && pan[v] !== 1 ? .11 * (1 - suave(88 * H, 99 * H, y)) : 0) + sin * .1 * (pan?.[v] === 1 ? suave(80 * H, 89 * H, y) : suave(74 * H, 84 * H, y)) * (1 - suave(92 * H, 104 * H, y)), k = f(y) * (1 - cad0);
         const tx = x * k, tz = z * (1 + (k - 1) * .95), bajo = 1 - suave(95 * H, 138 * H, y), bx = x + s * (hom + (Math.max(hom, cad) - hom) * bajo);
         x = tx + (bx - tx) * w; z = tz + (z - tz) * w;
-        const pier = (1 - suave(58 * H, 88 * H, y)) * suave(5, 13, y) * (1 - w); if (pier > 0) { const e = s * m.eje; x = e + (x - e) * (1 + (pl - 1) * pier); z *= 1 + (pl - 1) * pier; }
+        const pier = (1 - suave(58 * H, 88 * H, y)) * suave(5, 13, y) * (1 - w); if (pier > 0) { const e = s * m.eje; const pl = (pB + (pA - pB) * suave(16 * H, 66 * H, y)) * pk; x = e + (x - e) * (1 + (pl - 1) * pier); z *= 1 + (pl - 1) * pier; }
+        if (y < 26 && w < .1 && m.bulto) { // el ruedo cae por fuera del zapato y un poco más largo atrás
+          const e = s * m.eje; let dx = (x - e) * s, dz = z + 1, r = Math.hypot(dx, dz) || 1; const atrasa = suave(-1, -7, dz), ade = Math.max(-1, Math.min(1, (NR[i] * s * dx + NR[i + 2] * dz) / r * 3)), R = radio(m.bulto, dx, y, dz) + .5 + .22 * ade + .3 * atrasa * (1 - suave(8, 20, y)), q = Math.min(3.2, Math.max(0, R - r)) * (1 - suave(20, 26, y)) * (1 - suave(1.5, 6, dz)); if (q > 0) { x += dx / r * q * s; z += dz / r * q; } y -= .9 * atrasa * (1 - suave(5, 13, y));
+        }
         if (pa && !o.userData.zona && w < 1) { const g = Math.exp(-(((y / H - 106) / (y / H < 106 ? 21 : 25)) ** 2)) * (1 - w); z += pa * g * suave(-3, 9, a[i + 2]) * (1 - .35 * Math.min(1, (a[i] / 17) ** 2)); x *= 1 + pa * .008 * g; }
         p[i] = x; p[i + 1] = y; p[i + 2] = z;
       }
       if (PD && !o.userData.zona) sumarPose(m, p, a, b, hom);
+      if (!o.userData.zona && m.tipo === 'caballero') afinar(m, p);
       if (PN && !o.userData.zona) { const na = o.geometry.attributes.normal; for (let i = 0; i < PN.length; i += 3) { const X = NR[i] + PN[i], Y = NR[i + 1] + PN[i + 1], Z = NR[i + 2] + PN[i + 2], l = Math.hypot(X, Y, Z) || 1; na.array[i] = X / l; na.array[i + 1] = Y / l; na.array[i + 2] = Z / l; } na.needsUpdate = true; }
       if (!o.userData.zona) m.posCuerpo = p; o.geometry.attributes.position.needsUpdate = true; o.frustumCulled = false;
     }
@@ -699,6 +744,8 @@ const Vista3D = (() => {
     const antes = m.firma.cuerpo, debajo = d.saco === 'cerrado' && m.debajo ? m.debajo : d.saco === 'camisa' || d.saco === 'capas' || d.pieza !== '3' ? 'camisa' : 'chaleco', cambia = m.debajo !== debajo, U = m.U; m.debajo = debajo;
     if (cambia) { const v = debajo === 'camisa' ? 1 : 0; U.uCamV.value = antes ? U.uCam.value : v; U.uCam.value = v; }
     U.uPantalon.value.set(d.colorPantalon && d.colorPantalon !== 'igual' ? d.colorPantalon : d.tela); U.uPanIgual.value = d.colorPantalon && d.colorPantalon !== 'igual' ? 0 : 1; U.uCinto.value.set(d.colorZapato);
+    const dePelo = d.cara && d.mascara ? d.peinado === 'foto' : 0, F0 = m.firma.dePelo !== dePelo; m.firma.dePelo = dePelo; if (F0) m.firma.cabeza = m.firma.rostro = '';
+    const cabeza = () => si('cabeza', ['piel', 'foto', 'mascara', 'cara', ...(d.cara ? [] : ['fz', 'fx', 'fy'])], () => pintarCabeza(m, d)), yaCabeza = antes ? null : cabeza(); yaCabeza?.catch(() => {}); // al abrir, la cara se arma mientras la tela se pinta aparte
     await si('cuerpo', ['tf', 'pieza', 'colorChaleco', 'tela', 'patron', 'camisa', 'colorCorbata', 'patronCorbata', 'piel', 'solapa', 'raso', 'botones', 'chaleco', 'cuello', 'estilo', 'bolsillo', 'boletero', 'ojal', 'puntada'], async () => {
       const ant = m.prev || d, solo = ['solapa', 'raso', 'botones', 'chaleco', 'cuello', 'colorCorbata', 'patronCorbata', 'camisa', 'colorChaleco', 'bolsillo', 'boletero', 'ojal', 'puntada'], torso = !['tf', 'tela', 'patron', 'piel', 'pieza'].some((k) => ant[k] !== d[k]) && solo.some((k) => ant[k] !== d[k]), deFrente = torso && !['colorChaleco', 'chaleco', 'cuello', 'camisa', 'colorCorbata', 'patronCorbata'].some((k) => ant[k] !== d[k]); m.prev = d;
       // todo se pinta en los lienzos de atrás, por partes; la cinta arranca cuando ya está listo, así no se traba
@@ -715,18 +762,17 @@ const Vista3D = (() => {
       if (cinta) { U.uV0.value = m.f[0].tc; U.uPrev.value = m.tC; U.uRango.value.set(92, 162); U.uPaso.value = 0; animar('tela', 900, (k) => { U.uPaso.value = k; }); }
     });
     await si('alras', ['bolsillo', 'saco'], () => { const a = U.uLiso.value, b = (d.bolsillo || 'tapa') === 'tapa' && d.saco === 'cerrado' ? 0 : 1; if (a !== b) animar('bolsillo', 700, (k) => { U.uLiso.value = a + (b - a) * k; }); });
-    const dePelo = d.cara && d.mascara ? d.peinado === 'foto' : 0, F0 = m.firma.dePelo !== dePelo; m.firma.dePelo = dePelo; if (F0) m.firma.cabeza = m.firma.rostro = '';
-    await si('cabeza', ['piel', 'foto', 'mascara', 'cara', ...(d.cara ? [] : ['fz', 'fx', 'fy'])], () => pintarCabeza(m, d));
+    await (yaCabeza || cabeza());
     { const c = new T.Color(d.piel).multiply(new T.Color(1, .97, .93)); m.mat.oreja.color.copy(c).multiplyScalar(.34); m.mat.oreja.emissive.copy(c).multiplyScalar(.57); m.mat.craneo.color.copy(m.mat.oreja.color); m.mat.craneo.emissive.copy(m.mat.oreja.emissive); }
     await si('rostro', ['cara', 'ancho', 'mascara', 'lados', 'sienes'], async () => {
-      let D = d.cara && Rostro.diferencias(d.cara, m.cara, d.ancho || 1), G = null; if (D && d.mascara && m.texCabeza) { await modelo('cabeza'); m.cuelloB ||= medirCuello(m); const de = JSON.stringify([d.cara, d.lados, d.ancho, d.foto]); if (m.ajusteDe !== de) { m.ajusteYa = await Cabeza3D.ajustar(T, [{ cara: d.cara }, ...Object.entries(d.lados || {}).map(([clave, v]) => ({ ...v, clave }))], m.cara, d.ancho || 1, m.cuelloB, !!Rostro.lectorBarba(await imagen(d.foto), d.cara)); m.ajusteDe = de; } G = m.ajusteYa; /* la misma foto no se vuelve a medir al cambiar de peinado */ D = G.puntos.map((p, i) => p.map((v, q) => v - m.cara.p[i][q])); } m.firma.forma = '';
+      let D = d.cara && Rostro.diferencias(d.cara, m.cara, d.ancho || 1), G = null; if (D && d.mascara && m.texCabeza) { await modelo('cabeza'); m.cuelloB ||= medirCuello(m); const de = JSON.stringify([d.cara, d.lados, d.ancho, d.foto]); if (m.ajusteDe !== de) { m.ajusteYa = await Cabeza3D.ajustar(T, [{ cara: d.cara }, ...Object.entries(d.lados || {}).map(([clave, v]) => ({ ...v, clave }))], m.cara, d.ancho || 1, m.cuelloB, !!Rostro.lectorBarba(await imagen(d.foto), d.cara)); llenarCuello(m, m.ajusteYa); m.ajusteDe = de; } G = m.ajusteYa; /* la misma foto no se vuelve a medir al cambiar de peinado */ D = G.puntos.map((p, i) => p.map((v, q) => v - m.cara.p[i][q])); } m.firma.forma = '';
       if (m.rostro) { m.g.remove(m.rostro); m.rostro.geometry.dispose(); m.rostro = null; }
       const DM = D || m.mezcla; m.puntos = m.cara.p.map((p, i) => DM ? [p[0] + DM[i][0], p[1] + DM[i][1], p[2] + DM[i][2]] : p.slice(0, 3)); const K = m.K = Cabello3D.craneo(m.puntos); if (G) { const c = G.craneo; K.c[2] = (c.a + c.b) / 2; K.r = [c.x, c.y - K.c[1], (c.b - c.a) / 2]; K.mapa = Cabeza3D.mapa(K, G); } Cabello3D.rodear(K, G && G.oreja); { const t = m.U.uLinea.value, a = t.image.data; for (let i = 0; i < 128; i++) a[i] = Cabello3D.linea(i / 127 * 180); t.needsUpdate = true; } m.U.uCraneo.value.set(K.y10, K.r[0], K.c[2], m.puntos[17][1]); [[60, 99, 98, 97], [290, 328, 327, 326]].forEach((L, i) => m.U.uFosa.value[i].set(...[0, 1, 2].map((q) => L.reduce((s, j) => s + m.puntos[j][q] / 4, 0) + (q === 1 ? .3 : 0)))); m.grosor = null;
       m.ojos = [[159, 145, 33, 133], [386, 374, 362, 263]].map(([a, b, i, e]) => { const P = m.puntos; return new T.Vector4((P[i][0] + P[e][0]) / 2, P[a][1], Math.max(.2, P[a][1] - P[b][1]), Math.abs(P[i][0] - P[e][0]) / 2 * 1.05); }); VIDA.uOjo.value.forEach((v, i) => v.copy(m.ojos[i]));
       m.U.uHayFoto.value = D && d.mascara && m.texCabeza ? 1 : 0; if (D) m.U.uPro.value.copy(G ? G.pro[0] : Rostro.proyector(T, d.cara, m.puntos));
       malas = (G?.malas || []).map((v) => v.clave); if (m.craneo3) { m.g.remove(m.craneo3); m.craneo3.geometry.dispose(); m.craneo3 = null; }
       if (G) {
-        const g = new T.BufferGeometry(), N = Cabeza3D.normales(G.P, G.t); g.setAttribute('position', new T.BufferAttribute(G.P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(Cabeza3D.sombra(G.P, N, G.t), 3)); g.setAttribute('aZona', new T.BufferAttribute(Float32Array.from(G.zona), 1)); g.setIndex(new T.BufferAttribute(G.t, 1));
+        const g = new T.BufferGeometry(), N = Cabeza3D.normales(G.P, G.t); g.setAttribute('position', new T.BufferAttribute(G.P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(Cabeza3D.sombra(G.P, N, G.t), 3)); g.setAttribute('aZona', new T.BufferAttribute(Float32Array.from(G.zona), 1)); g.setAttribute('aCue', new T.BufferAttribute(G.cue, 1)); g.setIndex(new T.BufferAttribute(G.t, 1));
         m.craneo3 = new T.Mesh(g, m.mat.craneo); m.craneo3.castShadow = m.craneo3.receiveShadow = true; m.g.add(m.craneo3); m.U.uZOre.value = G.oreja.z[1]; m.U.uHay2.value = 0; m.ajuste3 = G;
         const L = G.orden.slice(1); if (L.length) { const t = m.U.uFoto2.value, a = lienzo(1280), x = a.getContext('2d'); for (let i = 0; i < L.length; i++) { x.drawImage(Rostro.texturaLado(await imagen(L[i].foto), await imagen(L[i].mascara), d.pielFoto || d.piel), i % 2 * 640, i < 2 ? 640 : 0); m.U.uPro2.value[i].copy(G.pro[i + 1]); m.U.uDir2.value[i].set(...G.dir[i + 1]); }
           t.dispose(); t.image = a; t.needsUpdate = true; m.U.uHay2.value = L.length; m.U.uEsp2.value = new Set(L.map((v) => v.sg)).size > 1 ? 0 : 1; } // con fotos de un solo lado, el otro se llena en espejo
@@ -761,16 +807,21 @@ const Vista3D = (() => {
       const viejas = m.gafas; m.gafas = null; if (viejas) animar('gafasSale', 260, (k) => { viejas.position.set(0, k * 3, k * 12); if (k >= 1) quitar(viejas); }); if (!d.gafas || d.gafas === 'no') return;
       const o = m.ajuste3?.oreja, g = m.gafas = Detalles.gafas(T, d, m.puntos, { x: o ? o.x[0] + .7 : 7.6, z: o ? (o.z[0] + o.z[1]) / 2 : 1.4 }, m.viva); g.visible = false; m.g.add(g); animar('gafas', 900, (k) => { g.visible = true; g.position.set(0, (1 - k) * 5, (1 - k) * 16); }, (t) => 1 - (1 - Math.max(0, t * 1.2 - .2)) ** 3);
     });
-    await si('zapatos', ['zapato', 'colorZapato', 'acabado', 'suela', ...(['tacon', 'kitten', 'plano'].includes(d.zapato) ? ['piel'] : [])], () => calzar(m, d)); medias(m, d);
+    await si('zapatos', ['zapato', 'colorZapato', 'acabado', 'suela', ...(['tacon', 'kitten', 'plano'].includes(d.zapato) ? ['piel'] : [])], async () => { await calzar(m, d); if (m.firma.forma) m.final = deformar(m, d); }); medias(m, d);
     await si('pose', ['pose'], () => posar(m, d));
+    await si('pierna', ['pantalon', 'estilo'], () => {
+      const meta = pierna(d), de = m.pierna, p0 = m.U.uPinza.value, p1 = d.pantalon === 'pinzas' ? 1 : 0; if (!de || QUIETO || d.pose !== 'natural' && d.pose) { m.pierna = meta; m.U.uPinza.value = p1; m.firma.forma = ''; return; }
+      const poner = (k) => { m.U.uPinza.value = p0 + (p1 - p0) * k; }, F = (k) => { m.pierna = de.map((v, i) => v + (meta[i] - v) * k); poner(k); m.final = deformar(m, d); }, T1 = transitar(m, F); m.firma.forma = JSON.stringify([...Object.keys(CUERPOS.caballero), 'estilo', 'barriga'].map((c) => d[c])); m.pierna = meta; animar('pierna', 900, (k) => T1(k, poner));
+    });
     await si('forma', [...Object.keys(CUERPOS.caballero), 'estilo', 'barriga'], () => { m.final = deformar(m, d); });
     await si('hilo', ['material', 'patron'], () => ponerTelas(m, d));
     const [ro, sh] = { lana: [.88, .16], lana150: [.72, .28], pano: [.98, .42], jaspe: [.95, .2], crepe: [.82, .18], lino: [.97, .08], terciopelo: [.8, 1], algodon: [.93, .12] }[d.material] || [.9, .12];
     m.mat.traje.roughness = ro; m.mat.traje.sheen = sh; m.mat.traje.sheenColor.set(d.tela).lerp(new T.Color('#fff'), d.material === 'terciopelo' ? .35 : .2);
     Object.assign(m.mat.solapa, { roughness: ro, sheen: sh }); m.mat.solapa.sheenColor.copy(m.mat.traje.sheenColor);
     m.mat.corbata.sheenColor.set(d.colorCorbata);
+    if (!grupo && tibio) { ren.compile(m.g, cam, esc); await alDia(); await ren.compileAsync(m.g, cam, esc).catch(() => {}); if (ult.d !== d) { m.firma.piezas = ''; } }
     if (grupo !== m.g) { if (grupo) esc.remove(grupo); for (const k in sueltas) { soltarPrenda(sueltas[k]); delete sueltas[k]; } grupo = m.g; for (const k in cuerpos) if (k !== clave) soltar(k); esc.add(grupo); const h = m.geo.h; VIDA.uCue.value.set(h.Neck[1] + 1.5, h.Head[1] + 5, h.Neck[2]); animar('giro', 1800, (k) => { giro = (k - 1) * 2.4; }, (t) => 1 - (1 - t) ** 4); }
-    { const b = vista === 'pies' ? 8.5 : 1.2, a = VIDA.uBasta.value; if (m.basta !== b) { m.basta = b; animar('basta', 900, (k) => { VIDA.uBasta.value = a + (b - a) * k; }); } } // al mirar los zapatos, el pantalón se recoge
+    { const b = vista === 'pies' ? 3.2 : .9, a = VIDA.uBasta.value; if (m.basta !== b) { m.basta = b; animar('basta', 900, (k) => { VIDA.uBasta.value = a + (b - a) * k; }); } } // al mirar los zapatos, el pantalón se recoge
     ult.alto = m.final; encuadrar(vista); dibujar(); girarBucle();
     const meta = d.saco === 'cerrado' ? 0 : 1, desde = m.sin || 0;
     const sin = !!meta; await si('piezas', ['tf', 'fb', 'botones', 'solapa', 'raso', 'tela', 'colorChaleco', 'chaleco', 'pieza', 'saco', 'cuello', 'colorCorbata', 'flor', 'panuelo', 'hiloBoton'], () => ponerFrente(m, d, m.bot[sin ? 1 : 0], sin));
@@ -853,6 +904,23 @@ const Vista3D = (() => {
     res.medido = T0; res.lados = (y) => { const b = (y - y0) / al * 11; if (b <= T0[0][0]) return T0[0][1] * Math.max(.5, 1 - (T0[0][0] - b) * .15); for (let i = 1; i < T0.length; i++) if (b <= T0[i][0]) { const [a, p] = T0[i - 1], [c, q] = T0[i]; return p + (q - p) * (b - a) / (c - a); } return Math.max(T0[T0.length - 1][1], suave(T0[T0.length - 1][0], T0[T0.length - 1][0] + 2, b)); }; return res;
   }
   // centro y radio del cuello del cuerpo, justo sobre la camisa
+  // Qué tan adentro queda el cuello de la camisa en cada ángulo (0 = frente, 1 = nuca) y hasta qué altura llega.
+  function medirCamisa(m) {
+    const o = m.mallas.find((x) => x.material === m.mat.camisa), p = o.userData.orig, cz = m.geo.h.Neck[2], n = 13, R = new Array(n).fill(99), Y = new Array(n).fill(0);
+    for (const i of new Set(o.geometry.index.array)) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2] - cz, r = Math.hypot(x, z); if (y < 150 || r > 10 || Math.abs(x) > 9) continue; const a = Math.round(Math.abs(Math.atan2(x, z)) / Math.PI * (n - 1)); R[a] = Math.min(R[a], r); Y[a] = Math.max(Y[a], y); }
+    for (let v = 0; v < n; v++) if (R[v] > 90) { let k = 1; while (R[v - k] > 90 || R[v - k] === undefined) { if (R[v + k] < 90) break; k++; } const s = R[v - k] < 90 ? v - k : v + k; R[v] = R[s]; Y[v] = Y[s]; }
+    const en = (L) => { const q = L.map((v, i) => ((L[i - 1] ?? L[i + 1]) + v * 2 + (L[i + 1] ?? L[i - 1])) / 4); return (a) => { const t = Math.max(0, Math.min(n - 1.001, Math.abs(a) / Math.PI * (n - 1))), i = t | 0; return q[i] + (q[i + 1] - q[i]) * (t - i); }; };
+    return { r: en(R), y: en(Y), cz };
+  }
+  // La cabeza de la foto trae un cuello muy delgado: se ensancha hasta llenar el de la camisa, sin tocar mandíbula ni nuca.
+  function llenarCuello(m, G) {
+    const c = m.cuelloC ||= medirCamisa(m), P = G.P, cue = G.cue = new Float32Array(P.length / 3); // cue: lo que es cuello no recibe la foto de la cara
+    for (let i = 0; i < P.length; i += 3) {
+      const x = P[i], z = P[i + 2] - c.cz, r = Math.hypot(x, z), a = Math.atan2(x, z), t = c.y(a), y = P[i + 1]; if (y > t + 7 || r < .5) continue;
+      const meta = c.r(a) - .42, w = 1 - suave(t + .3, t + 6.5, y); if (r < meta && w > 0) { const k = (r + (meta - r) * w * .9) / r; P[i] = x * k; P[i + 2] = c.cz + z * k; cue[i / 3] = suave(.15, .9, (meta - r) * w); }
+      if (y < 151.5) P[i + 1] = 151.5 - (151.5 - y) * 2.2;
+    }
+  }
   function medirCuello(m) { const b = m.mallas.find((x) => x.material === m.mat.cabeza).userData.orig, y = m.geo.h.Neck[1] + 5; let r = 0, z0 = 1e9; for (let i = 0; i < b.length; i += 3) if (Math.abs(b[i + 1] - y) < 1.3 && b[i + 2] < 4) { r = Math.max(r, Math.abs(b[i])); z0 = Math.min(z0, b[i + 2]); } r = Math.min(r, 6.3); return { y: y - 3, r, rz: 6.5, z: z0 + 6.5 }; }
   // Puntos de la mandíbula, fuera de lo que muestra la foto, con la densidad de barba que la foto tiene justo al lado.
   function orillaBarba(m, pelo) {
@@ -875,7 +943,7 @@ const Vista3D = (() => {
   return {
     // pinta el diseño; devuelve una promesa que falla si el equipo no puede mostrar 3D
     pintar(el, d, vista) {
-      listo ||= iniciar(el); if (!['sin', 'camisa', 'interior', 'capas'].includes(d.saco) || (d.saco === 'sin' && d.pieza !== '3')) d = { ...d, saco: 'cerrado' }; if (['interior', 'capas'].includes(d.saco)) d = { ...d, pose: 'natural' }; ult = { ...(ult || {}), d, vista };
+      if (!['sin', 'camisa', 'interior', 'capas'].includes(d.saco) || (d.saco === 'sin' && d.pieza !== '3')) d = { ...d, saco: 'cerrado' }; if (['interior', 'capas'].includes(d.saco)) d = { ...d, pose: 'natural' }; ult = { ...(ult || {}), d, vista }; listo ||= iniciar(el);
       return cola = cola.catch(() => {}).then(() => listo).then(() => ult.d === d ? aplicar(d, vista) : 0);
     },
     set quieto(v) { QUIETO = v; if (listo && !v) listo.then(girarBucle); if (v) { VIDA.uCab.value?.set(0, 0, 0); VIDA.uResp.value = VIDA.uBra.value = VIDA.uPar.value = 0; } },
