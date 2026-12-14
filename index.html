@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diseñador de trajes</title>
+<meta name="claude:search" content="Probador y configurador de trajes a medida para una sastrería, en español. La persona pone medidas de hombre, tono de piel y foto del rostro, elige la ocasión y recibe trajes sugeridos para esa persona, dos o tres piezas, corte, tela, botones, solapa, camisa, corbata y zapatos, y ve el resultado en un modelo humano 3D realista que gira, o en un boceto detallado. Guarda diseños y arma la ficha de pedido. También: suit designer, virtual try-on, custom suit builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600&family=Pinyon+Script&display=swap">
+<link rel="stylesheet" href="css/estilos.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<a class="saltar" href="#cuerpo">Saltar a las opciones</a>
+<main>
+  <section id="escenario" aria-label="Vista del diseño">
+    <div id="lienzo"></div>
+    <div id="tres" tabindex="0" role="application" aria-roledescription="modelo 3D" aria-label="Modelo 3D" aria-describedby="ayuda3d"></div>
+    <p id="ayuda3d">Flechas: girar e inclinar. Más y menos: acercar y alejar. Inicio: volver al frente.</p>
+    <div id="cine" hidden><p></p><i></i><button type="button">Salir</button></div>
+    <div id="escaner" hidden><canvas width="320" height="320"></canvas><span></span></div>
+    <p id="carga" role="status">Preparando el modelo 3D…</p>
+    <div class="flota arriba">
+      <div class="seg" id="modoSeg" role="group" aria-label="Tipo de vista"></div>
+      <div class="seg" id="sacoSeg" role="group" aria-label="Capas del traje"></div>
+      <div class="seg" id="vistaSeg" role="group" aria-label="Acercamiento"></div>
+    </div>
+    <div class="flota abajo"><div id="perfil"></div><div class="seg" id="horaSeg" role="group" aria-label="Día o noche"></div><div id="resumen"></div></div>
+  </section>
+  <section id="panel">
+    <header>
+      <h1>Diseñador de trajes</h1>
+      <div class="acc"><button id="oir" type="button" aria-pressed="false">Escuchar</button><button id="ajustes" type="button" aria-haspopup="dialog">Ajustes</button><button id="deshacer" type="button">Deshacer</button><button id="guardar" class="pri" type="button">Guardar</button></div>
+    </header>
+    <div id="tabs" role="tablist" aria-label="Pasos del diseño"></div>
+    <div id="cuerpo" role="tabpanel" tabindex="-1"></div>
+    <nav id="pie" aria-label="Pasos"></nav>
+    <p id="aviso" role="status"></p>
+    <p id="voz" class="oculto" aria-live="polite"></p>
+  </section>
+</main>
+<dialog id="dialogo" aria-labelledby="dialogoT"></dialog>
+<script src="js/catalogo.js"></script>
+<script src="modelos/caritas.js"></script>
+<script src="js/detalles.js"></script>
+<script src="js/prendas3d.js"></script>
+<script src="js/telas.js"></script>
+<script src="js/botones.js"></script>
+<script src="js/sugerencias.js"></script>
+<script src="js/figura.js"></script>
+<script src="js/rostro.js"></script>
+<script src="js/cabello3d.js"></script>
+<script src="js/oreja3d.js"></script>
+<script src="js/cabeza3d.js"></script>
+<script src="js/frente3d.js"></script>
+<script src="js/zapato3d.js"></script>
+<script src="js/lugares3d.js"></script>
+<script src="js/aire3d.js"></script>
+<script src="js/boceto3d.js"></script>
+<script src="js/tintas.js"></script>
+<script src="js/vista3d.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
