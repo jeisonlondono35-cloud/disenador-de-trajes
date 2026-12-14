@@ -53,3 +53,7 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 - **Capas** (botones sobre el modelo: Completo, Interior, Chaleco, Camisa, Por capas): `d.saco` guarda la que se está viendo. `separar`, en `js/vista3d.js`, saca el saco y el chaleco del cuerpo y los abre; `DONDE` dice a dónde va cada prenda.
 - **Interior** (`js/prendas3d.js`): `baldosa` dibuja los estampados del forro, `pintarDentro` el vivo, los bolsillos, la etiqueta y los bordados. Las opciones están al comienzo del archivo.
 - **Camisa**: `pechoLiso`, en `js/vista3d.js`, quita el relieve de la solapa; la pechera y el cinturón se dibujan en `js/frente3d.js` (modo `camisa`).
+
+## Sitio web
+
+- Está en GitHub Pages: https://jeisonlondono35-cloud.github.io/disenador-de-trajes/ (repositorio `disenador-de-trajes`, rama `main`). Al subir un cambio a `main`, el sitio se actualiza en uno o dos minutos.
