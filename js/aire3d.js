@@ -8,8 +8,8 @@ const Aire3D = (() => {
     iglesia: [[110, 160, -70, -42, 4]], salon: [[145, 188, -55, -20, 4]], lounge: [[0, 130, -25, 5, 4]]
   };
   // qué flota en el aire, y qué tan brillante es el piso (0 = alfombra)
-  const FLOTA = { lounge: 'polvo', salon: 'polvo', palacio: 'polvo', iglesia: 'polvo', capilla: 'petalos', jardin: 'luces' };
-  const PISO = { salon: .75, palacio: .75, iglesia: .5, ciudad: .6, plaza: .8, malecon: .2, mar: .15, jardin: .1, estudio: .5 };
+  const FLOTA = { capilla: 'petalos' };
+  const PISO = { salon: .7, lounge: .65, palacio: .4, iglesia: .35, terraza: .5, capilla: .45, sastreria: .35, mar: .12, estudio: .5 };
   const reloj = { value: 0 };
   const RUIDO = `float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float nube(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(azar(i), azar(i + vec2(1., 0.)), f.x), mix(azar(i + vec2(0., 1.)), azar(i + 1.), f.x), f.y); }\n`;

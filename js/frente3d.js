@@ -30,6 +30,8 @@ const Frente3D = (() => {
   }
 
   // color: lo que se ve. relieve: R = altura, G = brillo de raso, B = cuánto aplana los pliegues de abajo
+  // hasta dónde baja el escote del chaleco y a qué altura van sus botones
+  const escoteCh = (M, d) => M.va - (d.chaleco === 'escotado' ? 12 : d.chaleco === 'solapa' ? 2 : 0), botonesCh = (M, d) => d.chaleco === 'escotado' ? M.vb.slice(3) : d.chaleco === 'solapa' ? M.vb.slice(1) : M.vb;
   function pintar(cC, cR, d, tipo, modo, aj) {
     const dib = Telas.de(d) || d.patron;
     const M = MED[tipo], a = cC.getContext('2d'), b = cR.getContext('2d'), er = cR.width / W, V3 = d.pieza === '3', chal = modo !== 'saco', cami = modo === 'camisa'; // cami: en mangas de camisa, con la corbata completa y el cinturón
@@ -44,11 +46,11 @@ const Frente3D = (() => {
     };
     const trazo = (p, col, g = 1.5, h) => { a.strokeStyle = col; a.lineWidth = g; a.stroke(p); if (h !== undefined) { b.save(); b.scale(er, er); b.strokeStyle = `rgb(${h},0,255)`; b.lineWidth = g * 1.3; b.stroke(p); b.restore(); } };
     const cinta = d.cuello === 'corbata', cor = rgb(d.colorCorbata), cam = rgb(d.camisa), tl = rgb(d.tela), CH = d.colorChaleco === 'igual' ? d.tela : d.colorChaleco, cruz = d.botones === '6';
-    const bs = M.b[d.botones] || M.b[2], vb = chal ? M.va : bs[0] + (cruz ? 4 : 2.2), [tx, ty] = M.T, dama = tipo === 'dama', cuelloBajo = M.nudo + (dama ? .6 : cinta ? -1 : 1);
+    const bs = M.b[d.botones] || M.b[2], vb = chal ? escoteCh(M, d) : bs[0] + (cruz ? 4 : 2.2), [tx, ty] = M.T, dama = tipo === 'dama', cuelloBajo = M.nudo + (dama ? .6 : cinta ? -1 : 1);
     const ancho = { clasico: 1, italiano: .97, moderno: .78, holgado: 1.1 }[d.estilo] || 1, bx = chal ? 0 : cruz ? -1.6 : -.6;
 
     // 1. camisa dentro del escote (por debajo del cuello original)
-    const escote = cami ? camino([[-19.9, 157], [-tx - .6, 157], [-tx - .2, ty - 2], [-tx + 1.4, cuelloBajo], [0, cuelloBajo + .4], [tx - 1.4, cuelloBajo], [tx + .2, ty - 2], [tx + .6, 157], [19.9, 157], [19.9, 100], [-19.9, 100]]) : camino([[-tx - .6, ty - 3], [-tx * .72, ty - 13, bx, vb - .6], [tx * .72, ty - 13, tx + .6, ty - 3], [tx - 1.4, cuelloBajo], [0, cuelloBajo + .4], [-tx + 1.4, cuelloBajo]]);
+    const escote = cami ? camino([[-19.9, 157], [-tx - .6, 157], [-tx - .2, ty - 2], [-tx + 1.4, cuelloBajo], [0, cuelloBajo + .4], [tx - 1.4, cuelloBajo], [tx + .2, ty - 2], [tx + .6, 157], [19.9, 157], [19.9, 100], [-19.9, 100]]) : camino([[-tx - .6, ty - 3], ...(chal ? [[-tx * 1.04, vb + 11, bx - .2, vb - .6], [tx * 1.04, vb + 11, tx + .6, ty - 3]] : [[-tx * .72, ty - 13, bx, vb - .6], [tx * .72, ty - 13, tx + .6, ty - 3]]), [tx - 1.4, cuelloBajo], [0, cuelloBajo + .4], [-tx + 1.4, cuelloBajo]]);
     const cs = a.createLinearGradient(...u([-7, 0]), ...u([7, 0])); cs.addColorStop(0, css(cam, .74)); cs.addColorStop(.3, css(cam, .96)); cs.addColorStop(.7, css(cam, .98)); cs.addColorStop(1, css(cam, .76)); if (cami) { const g = a.createLinearGradient(...u([-18, 0]), ...u([18, 0])); [[0, .9], [.2, .96], [.36, .99], [.5, .95], [.64, .99], [.8, .96], [1, .9]].forEach(([p, k]) => g.addColorStop(p, css(cam, k))); capa(escote, g, { h: 110, borde: 0 }); a.save(); a.filter = 'blur(9px)'; for (const s of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2] of [[15, 111, 12.5, 106, 11.5, 101], [9, 109, 8, 105, 8.4, 101]]) { const p = camino([[x0, y0], [x1, y1, x2, y2]], s, false); a.strokeStyle = css(cam, .84, 1); a.lineWidth = 12; a.stroke(p); a.translate(0, -13); a.strokeStyle = css(cam, 1.06); a.lineWidth = 7; a.stroke(p); a.translate(0, 13); } a.restore(); } else capa(escote, cs, { h: 110, borde: 0 });
     if (!dama && !cami) for (const s of [-1, 1]) capa(camino([[tx + .4, ty - 3.4], [tx - .5, ty - 3.4], [tx - 2.7, cuelloBajo], [tx - 2.7, cuelloBajo - .6], [tx + .2, cuelloBajo - .6]], s), css(cam, .92), { h: 110, borde: 0 }); // entre la camisa y la solapa asomaba el saco original
     a.save(); a.clip(escote); trazo(camino([[-1.3, cuelloBajo + 1], [-1.3, 90]], 1, false), css(cam, .72), 2, 100); trazo(camino([[1.3, cuelloBajo + 1], [1.3, 90]], 1, false), css(cam, .86), 1.5);
@@ -75,13 +77,14 @@ const Frente3D = (() => {
     const VP = tela(CH, d.colorChaleco === 'igual' ? dib : 'liso', aj), chCruz = d.chaleco === 'cruzado', hilo = luz(rgb(CH)) < 70 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.28)';
     const botones = [];
     if (V3 || chal) {
-      const vv = M.va + (chal ? 0 : 1.5), fx = chCruz ? -4.6 : -1, bajo = M.bajo, cpo = camino([[-19.9, 157], [-tx - .4, 157], [-tx - .2, ty - 2], [-tx * .95, vv + 10, fx * .4 - .4, vv], [fx, vv - 3], [fx, bajo + 2.4], [fx - 2, bajo - 1.6], [-19.9, bajo + 2.2]]), cpo2 = camino([[19.9, 157], [tx + .4, 157], [tx + .2, ty - 2], [tx * .95, vv + 10, chCruz ? -2.2 : .2, vv - .4], [fx, vv - (chCruz ? 3 : 2)], [fx, bajo + 2.4], [3, bajo - 1.6], [19.9, bajo + 2.2]]);
+      const vv = escoteCh(M, d) + (chal ? 0 : 1.5), fx = chCruz ? -4.6 : -1, bajo = M.bajo, cpo = camino([[-19.9, 157], [-tx - .4, 157], [-tx - .2, ty - 2], [-tx * .95, vv + 10, fx * .4 - .4, vv], [fx, vv - 3], [fx, bajo + 2.4], [fx - 2, bajo - 1.6], [-19.9, bajo + 2.2]]), cpo2 = camino([[19.9, 157], [tx + .4, 157], [tx + .2, ty - 2], [tx * .95, vv + 10, chCruz ? -2.2 : .2, vv - .4], [fx, vv - (chCruz ? 3 : 2)], [fx, bajo + 2.4], [3, bajo - 1.6], [19.9, bajo + 2.2]]);
       if (chal) { capa(cpo, VP, { h: 130, borde: .2 }); capa(cpo2, VP, { h: 140, sombra: .45, borde: .2 });
         trazo(camino([[-tx + .2, ty - 2], [-tx * .95 - .5, vv + 10, fx * .4 - 1, vv - .2]], 1, false), hilo, 1.6); trazo(camino([[tx + .3, ty - 2], [tx * .95 + .5, vv + 10, chCruz ? -1.6 : .9, vv - .6]], 1, false), hilo, 1.6);
         for (const s of [-1, 1]) { trazo(camino([[8.6, 136], [7.2, 118, 8, 98]], s, false), 'rgba(0,0,0,.28)', 2.4, 105); capa(camino([[5.6, 109], [12, 110.6], [12, 112.1], [5.6, 110.5]], s), VP, { h: 165, sombra: .5 }); }
         const s = 1; capa(camino([[6.6, 128.2], [11.4, 129.4], [11.4, 130.8], [6.6, 129.6]], s), VP, { h: 165, sombra: .5 });
         if (chCruz) for (const s of [-1, 1]) capa(camino([[tx + .1, ty - 4], [tx + 3.2, ty - 14, 5.4, vv + 6], [4.6, vv + 2.4], [s > 0 ? -1.8 : .6, vv - 1.4], [tx * .92, vv + 10, tx + .1, ty - 4]], s), VP, { h: 175, sombra: .5 });
-        if (chCruz) [0, 2, 4].forEach((i) => { for (const x of [-3.4, 3.4]) botones.push([x, M.vb[i] - 1, .62]); }); else M.vb.forEach((y) => botones.push([0, y, .62]));
+        if (d.chaleco === 'solapa') for (const s of [-1, 1]) { capa(camino([[tx + .1, ty - 3], [tx + 3, ty - 12], [tx + 3.9, ty - 17], [tx + 2.1, ty - 17.6], [tx + 2.6, ty - 20, 4.4, vv + 5], [s > 0 ? .6 : .1, vv - .6], [tx * .93, vv + 10, tx + .1, ty - 3]], s), VP, { h: 175, sombra: .5 }); trazo(camino([[tx + 2.2, ty - 20.2, 4.1, vv + 5.2], [.9, vv + .2]], s, false), hilo, 1.4); }
+        if (chCruz) [0, 2, 4].forEach((i) => { for (const x of [-3.4, 3.4]) botones.push([x, M.vb[i] - 1, .62]); }); else botonesCh(M, d).forEach((y) => botones.push([0, y, .62]));
       } else { a.save(); a.clip(escote); b.save(); capa(cpo, VP, { h: 150, sombra: .5 }); capa(cpo2, VP, { h: 160, sombra: .5 }); b.restore(); a.restore(); }
     }
 
@@ -134,7 +137,7 @@ const Frente3D = (() => {
   }
   // boca de la prenda suelta: lo blanco es tela y lo negro se recorta (escote y esquinas de abajo)
   function corte(d, tipo, chaleco, c = lienzo(AN * 14, AL * 14)) {
-    const M = MED[tipo], x = c.getContext('2d'), e = 14, [tx, ty] = M.T, bs = M.b[d.botones] || M.b[2], cruz = d.botones === '6', vb = chaleco ? M.va : bs[0] + (cruz ? 4 : 2.2), bx = chaleco ? 0 : cruz ? -1.6 : -.6, P = (X, y) => [(X - X0) * e, (Y0 + AL - y) * e];
+    const M = MED[tipo], x = c.getContext('2d'), e = 14, [tx, ty] = M.T, bs = M.b[d.botones] || M.b[2], cruz = d.botones === '6', vb = chaleco ? escoteCh(M, d) : bs[0] + (cruz ? 4 : 2.2), bx = chaleco ? 0 : cruz ? -1.6 : -.6, P = (X, y) => [(X - X0) * e, (Y0 + AL - y) * e];
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000'; x.beginPath();
     if (chaleco) { x.moveTo(...P(-tx - .3, 160)); x.lineTo(...P(-tx - .2, ty - 2)); x.quadraticCurveTo(...P(-tx * .95, vb + 10), ...P(-.3, vb - .5)); x.quadraticCurveTo(...P(tx * .95, vb + 10), ...P(tx + .2, ty - 2)); x.lineTo(...P(tx + .3, 160)); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 11; x.stroke(); x.beginPath(); x.moveTo(...P(-20, 99.2)); x.lineTo(...P(-3, 95.4)); x.lineTo(...P(-1, 98.6)); x.lineTo(...P(1, 98.6)); x.lineTo(...P(3, 95.4)); x.lineTo(...P(20, 99.2)); x.lineTo(...P(20, 80)); x.lineTo(...P(-20, 80)); x.fill(); }
     else { x.moveTo(...P(-tx, 160)); x.lineTo(...P(-tx, ty)); x.quadraticCurveTo(...P(-tx * .72, ty - 13), ...P(bx, vb - .2)); x.quadraticCurveTo(...P(tx * .72, ty - 13), ...P(tx, ty)); x.lineTo(...P(tx, 160)); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 15; x.stroke(); if (!cruz) { const y = bs[bs.length - 1]; x.beginPath(); x.moveTo(...P(0, y - 4)); x.quadraticCurveTo(...P(.6, 94), ...P(4.2, 84)); x.lineTo(...P(-4.2, 84)); x.quadraticCurveTo(...P(-.6, 94), ...P(0, y - 4)); x.fill(); } }

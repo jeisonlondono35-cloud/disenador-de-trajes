@@ -8,7 +8,7 @@
     ocasion: 'boda', saco: 'abierto', ...OCASIONES.boda.looks[0][1], ...Detalles.BASE, ...Prendas3D.BASE, nombre: '', tel: '', entrega: '', notas: ''
   };
   const guardado = leer(), ini = window.claude?.hot?.data;
-  let d = { ...base, ...(ini?.d || guardado.actual || { persona: 'p4', boton: 'cuerno' }) }, lista = guardado.lista || [], tab = ini?.tab || 'traje', vista = 'todo', modo = '3d', trazo = false;
+  let d = { ...base, ...(ini?.d || guardado.actual || { persona: 'p2', boton: 'cuerno' }) }, lista = guardado.lista || [], tab = ini?.tab || 'traje', vista = 'todo', modo = '3d', trazo = false;
   if (d.pose === 'bolsillo') d.pose = 'boton'; // esa pose se reemplazó
   let quieto = false; try { quieto = localStorage.getItem('disenador-quieto') === '1'; } catch { }
   // ajustes de lectura: se recuerdan en este equipo; si el sistema pide más contraste, se respeta
@@ -20,11 +20,14 @@
   const hombre = (x) => { const y = { ...x }; y.lados = { ...(y.lados || (y.perfil && { ['t' + (y.perfil.cara[1][0] - y.perfil.cara[234][0] > (y.perfil.cara[454][0] - y.perfil.cara[234][0]) / 2 ? 'd' : 'i')]: y.perfil })) }; for (const k in y.lados) y.lados[k].sg = k[1] === 'd' ? 1 : -1; delete y.perfil; if (y.cuerpo !== 'caballero') Object.assign(y, CUERPOS.caballero, { cuerpo: 'caballero' }); for (const k of ['zapato', 'colorZapato', 'suela', 'peinado']) if (!(k === 'peinado' && (y.mascara || y.persona) && y[k] === 'foto') && !CAT[k].some((o) => o[0] === y[k]) && !(k === 'colorZapato' && /^#/.test(y[k]))) y[k] = k === 'peinado' ? 'lado' : CAT[k][0][0]; return y; };
   d = hombre(d); lista = lista.map((g) => ({ ...g, d: hombre({ ...base, ...g.d }) }));
   // los diseños sin foto hechos antes de tener personas reales empiezan con una
-  const estrena = !guardado.v && !d.foto && !d.persona && d.rostro === 'base'; if (estrena) d.persona = 'p4';
+  const estrena = !guardado.v && !d.foto && !d.persona && d.rostro === 'base'; if (estrena) d.persona = 'p2';
   const historia = [];
   window.claude?.hot?.snapshot?.(() => ({ d, tab }));
 
-  const TABS = [['traje', 'Piezas'], ['saco', 'Saco'], ['pantalon', 'Pantalón'], ['botones', 'Botones'], ['tela', 'Tela'], ['camisa', 'Camisa'], ['zapatos', 'Zapatos'], ['interior', 'Interior'], ['detalles', 'Detalles'], ['cliente', 'Persona'], ['ocasion', 'Ocasión'], ['ficha', 'Pedido'], ['guardados', 'Guardados'], ['sastreria', 'Mi sastrería']], PASOS = 12;
+  const marca = () => { const n = Taller.datos.nombre || 'INZALO', b = $('h1 b'); if (b.textContent !== n) b.textContent = n; $('h1').classList.toggle('otra', n.toUpperCase() !== 'INZALO'); };
+  const TABS = [['traje', 'El traje'], ['cliente', 'Persona'], ['ocasion', 'Ocasión'], ['ficha', 'Pedido'], ['guardados', 'Guardados'], ['sastreria', 'Mi sastrería']], PASOS = 4;
+  let parte = ''; // pedazo del traje que se está cambiando; vacío = la lista completa
+  const laParte = () => PARTES.find((q) => q.id === parte);
   const nom = (k, v = d[k]) => (CAT[k].find((o) => o[0] === v) || ['', /^#/.test(v) ? `A la medida (${v})` : ''])[1];
   // telas subidas por la empresa
   const telaMia = () => d.propia && Telas.lista.find((r) => r.id === d.propia), nomTela = () => telaMia()?.nombre || nom('tela') || 'Color de la muestra';
@@ -88,7 +91,7 @@
       ${modo === '3d' ? mas('pose', 'Pose', texto('pose', 'Cómo está parado')) : ''}
       ${mas('otros', 'Otros modelos de cabeza', `<div class="op c">${CAT.rostro.map(([v, n]) => `<button type="button" class="img" data-k="rostro" data-v="${v}" ${pr(!d.foto && d.rostro === v)}><img src="${window.CARITAS?.[v] || ''}" alt=""><span>${n}</span></button>`).join('')}</div>`)}`,
 
-    ocasion: () => { const S = Sugerir.lista(d); return `${titulo('¿A dónde va a ir?', 'Con estas tres respuestas la app escoge los trajes que mejor le quedan.')}
+    ocasion: () => { const S = Sugerir.lista(d); return `${titulo('¿A dónde va a ir?', 'Cambia el lugar y los consejos. Tu traje se queda como lo hiciste.')}
       <div><h3>La ocasión</h3><div class="op a">${Object.entries(OCASIONES).map(([v, o]) => `<button type="button" data-oc="${v}" ${pr(d.ocasion === v)}><span>${o.n}</span><small>${o.t}</small></button>`).join('')}</div></div>
       ${lista3('clima', 'El clima', Sugerir.CLIMA, 'templado')}${lista3('gusto', 'El gusto del cliente', Sugerir.GUSTO, 'medio')}
       ${modo === '3d' ? mas('lugar', 'Lugar y hora', texto('hora', 'Hora') + texto('fondo', 'Fondo') + (d.fondo === 'estudio' ? color('colorFondo', 'Color del fondo') : '')) : ''}
@@ -96,39 +99,9 @@
       <div class="sug">${S.map((t, i) => `<button type="button" data-sug="${t.id}" ${pr(['pieza', 'estilo', 'tela', 'solapa', 'botones', 'patron', 'material', 'cuello'].every((k) => t.l[k] === d[k]))}>${figura({ ...d, ...t.l, saco: t.l.pieza === '3' ? 'abierto' : 'cerrado' }, { vista: '70 10 260 470', plano: 1, alt: '' })}<span class="txt">${i ? '' : '<em>La mejor opción</em>'}<b>${t.n}</b><small>${t.q}</small><span class="por">${t.por.map((p) => `<span>${esc(p)}</span>`).join(' ')}</span></span></button>`).join('')}</div>
       ${mas('looks', `Más propuestas para ${OCASIONES[d.ocasion].n.toLowerCase()}`, `<div class="op b" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${OCASIONES[d.ocasion].looks.map(([n, l], i) => `<button type="button" class="img alto" data-look="${i}" ${pr(Object.keys(l).every((k) => l[k] === d[k]))}>${figura({ ...d, ...l, propia: '', saco: l.pieza === '3' ? 'abierto' : 'cerrado' }, { vista: '70 10 260 470', plano: 1, alt: '' }).replace('<svg', '<svg style="height:230px"')}<span>${n}</span></button>`).join('')}</div>`)}`; },
 
-    interior: () => `${titulo('Por dentro del saco', 'La parte que solo conoce el dueño. El saco se abre para que la veas.')}
-      ${color('forro', 'Color del forro')}<div><h3>Estampado del forro</h3><div class="op b">${CAT.forroDib.map(([v, n]) => bot('forroDib', v, `<img src="${Prendas3D.cuadro(d, v)}" alt=""><span>${n}</span>`, 'img pano')).join('')}</div></div>
-      ${texto('forroTipo', 'Cuánto forro lleva')}${color('vivo', 'Vivo: el cordón de los bordes')}
-      ${texto('bolsIn', 'Bolsillos interiores')}${texto('cierreIn', 'Cierre del bolsillo')}${texto('etiqueta', 'Etiqueta')}${d.etiqueta === 'nombre' && !d.nombre.trim() ? '<p class="sub">Escribe el nombre del cliente abajo para verlo en la etiqueta.</p>' : ''}
-      <div><h3>Bordado por dentro</h3><div class="form"><label>Nombre del cliente<input type="text" id="nombreIn" data-t="nombre" maxlength="60" autocomplete="off" value="${esc(d.nombre)}"></label><label>Frase dentro del saco<input type="text" id="frase" data-t="frase" maxlength="40" autocomplete="off" value="${esc(d.frase)}" placeholder="Una fecha, un nombre…"></label><label>Iniciales<input type="text" id="iniIn" data-t="ini" maxlength="4" autocomplete="off" value="${esc(d.ini)}" placeholder="${esc(letras() || 'A.L.')}"></label></div></div>
-      ${d.ini ? texto('iniLugar', 'Dónde van las iniciales') : ''}${d.ini || d.frase ? texto('iniLetra', 'Tipo de letra') + color('iniHilo', 'Color del hilo') : ''}${cons()}`,
-
-    traje: () => { const e = EXPO.find((t) => t.id === d.expo); return `${titulo('¿Dos o tres piezas?', 'Con chaleco se ve más de ceremonia, y sigue elegante si se quita el saco.')}
-      <div><h3>Qué piezas lleva</h3><div class="op piezas">${CAT.pieza.map(([v, n, s]) => bot('pieza', v, figura({ ...d, pieza: v, saco: v === '3' ? 'abierto' : 'cerrado' }, { vista: '70 10 260 470', plano: 1, alt: '' }) + `<span>${n}</span><small>${s}</small>`, 'img alto')).join('')}</div>
-        ${modo === '3d' ? `<div class="capas"><h3>Míralo por capas</h3><div class="op cap">${CAPAS().map(([v, n]) => `<button type="button" data-saco="${v}" ${pr(d.saco === v)}>${n}</button>`).join('')}</div></div>` : ''}</div>
-      ${d.pieza === '3' ? mini('chaleco', 'Chaleco', '115 160 170 265', { saco: 'sin' }) + color('colorChaleco', 'Color del chaleco') : ''}
-      <div class="con tipo"><p>${e ? `Empezaste con: <b>${e.n.toLowerCase()}</b>.` : 'Puedes volver a la exposición y partir de otro traje.'}</p><button type="button" data-a="expo">Ver los tipos de traje</button></div>${cons()}`; },
-
-    saco: () => `${titulo('El saco', 'El corte cambia la cintura y los hombros; la solapa, el frente.')}${mini('estilo', 'Corte', '70 120 260 260', { saco: 'cerrado' })}${mini('solapa', 'Solapa', '112 150 176 215', { saco: 'cerrado' })}${texto('raso', 'Acabado de la solapa')}${cons()}`,
-
-    pantalon: () => `${titulo('El pantalón', 'Aquí se ve sin el saco, para que notes el cambio en la pierna.')}${mini('pantalon', 'Tipo de pantalón', '95 355 210 520', { saco: 'sin' })}${color('colorPantalon', 'Color')}${ilustrado('ruedo', 'Ruedo')}${cons()}`,
-
-    tela: () => `${titulo('La tela', 'Acerca el modelo para ver el tejido.')}${eligeTela()}${favorece()}${color('tela', 'Colores de muestra')}${telaMia() ? '' : mini('patron', 'Dibujo', '108 180 80 110', { saco: 'cerrado' })}${texto('material', 'Tejido')}${cons()}`,
-
-    botones: () => `${titulo('Los botones', 'Un cambio pequeño que se nota de cerca.')}${mini('botones', 'Cuántos lleva el saco', '105 160 190 330', { saco: 'cerrado' })}${eligeBoton()}${cons()}`,
-
-    camisa: () => `${titulo('Camisa y accesorios')}${color('camisa', 'Camisa')}${mini('cuello', 'Cuello', '140 125 120 150')}
-      ${d.cuello === 'nada' ? '' : color('colorCorbata', d.cuello === 'mono' ? 'Color del moño' : 'Color de la corbata')}${d.cuello === 'corbata' ? texto('patronCorbata', 'Dibujo de la corbata') : ''}${color('panuelo', 'Pañuelo')}${color('flor', 'Flor en la solapa')}${cons()}`,
-
-    zapatos: () => `${titulo('Los zapatos')}<div><h3>Modelo</h3><div class="op a">${CAT.zapato.map(([v, n]) => bot('zapato', v, zapato(v, d.colorZapato, d.acabado) + `<span>${n}</span>`, 'img zap')).join('')}</div></div>${color('colorZapato', 'Color')}${mas('suela', 'Acabado y suela', `${texto('acabado', 'Acabado')}<div><h3>Suela</h3><div class="mue">${CAT.suela.map(([v, n]) => bot('suela', v, `<i style="background:${{ negra: '#151517', cuero: '#a8743f', blanca: '#f4f2ec', roja: '#b3121d' }[v]}"></i>${n}`)).join('')}</div></div>`)}${cons()}`,
-
-    detalles: () => `${titulo('Detalles únicos', 'Lo que hace que este traje sea solo de una persona.')}
-      <div><h3>Iniciales bordadas</h3><div class="form"><label>Iniciales<input type="text" id="ini" data-t="ini" maxlength="4" autocomplete="off" value="${esc(d.ini)}" placeholder="${esc(letras() || 'A.L.')}"></label></div>
-      ${letras() && d.ini !== letras() ? `<div class="acc" style="margin-top:12px"><button type="button" data-a="misiniciales">Usar ${esc(letras())}</button></div>` : ''}<div id="bordado" class="bordado" aria-live="polite">${bordado()}</div></div>
-      ${d.ini ? `${texto('iniLugar', 'Dónde van las iniciales')}${texto('iniLetra', 'Tipo de letra')}${color('iniHilo', 'Color del hilo')}` : ''}
-      ${ilustrado('bolsillo', 'Bolsillos del saco')}${texto('boletero', 'Bolsillo boletero')}
-      ${color('ojal', 'Ojal de la solapa')}${color('puntada', 'Costura a mano en los bordes')}${color('hiloBoton', 'Hilo de los botones')}
-      ${ilustrado('abertura', 'Abertura de la espalda')}<p class="sub">La abertura va en el pedido; en el modelo 3D no se dibuja.</p>${cons()}`,
+    traje: () => parte ? `<div class="parte"><button type="button" class="vuelve" data-parte="">Todo el traje</button>${titulo(laParte().n, laParte().q)}</div>${PEDAZO[parte]()}` : `${titulo('Toca lo que quieras cambiar', 'En la persona o en esta lista. Cada cambio se ve de una vez.')}
+      <div class="dos" role="group" aria-label="Piezas">${CAT.pieza.map(([v, n, s]) => bot('pieza', v, `<b>${n}</b><small>${s}</small>`)).join('')}</div>
+      <div class="lista">${PARTES.map((q) => { const [f, v] = RESUMEN[q.id](); return `<button type="button" data-parte="${q.id}"><i>${f}</i><span><b>${q.n}</b><small>${v}</small></span></button>`; }).join('')}</div>${cons()}`,
 
     ficha: () => `${titulo(Taller.datos.nombre ? `Pedido, ${esc(Taller.datos.nombre)}` : 'Pedido', 'Revisa, completa los datos del cliente y guarda el diseño.')}
       <div class="form">${[['nombre', 'Cliente', 'text'], ['tel', 'Teléfono', 'tel'], ['entrega', 'Fecha de entrega', 'date']].map(([k, n, t]) => `<label>${n}<input type="${t}" id="${k}" data-t="${k}" value="${esc(d[k])}"></label>`).join('')}<label class="todo">Notas para el sastre<textarea id="notas" data-t="notas">${esc(d.notas)}</textarea></label></div>
@@ -149,6 +122,34 @@
       <div><h3>Empresa y precios</h3><div class="form">${campo('emp', '', 'nombre', 'Nombre de la empresa', D.nombre)}${campo('emp', '', 'tel', 'Teléfono o WhatsApp', D.tel)}${campo('emp', '', 'mano2', 'Confección de dos piezas, en pesos', D.mano2, 'number')}${campo('emp', '', 'mano3', 'Confección de tres piezas, en pesos', D.mano3, 'number')}</div><p class="sub">Con los precios, el pedido calcula el valor del traje. Si los dejas vacíos, no aparece ningún precio.</p></div>
       <div><h3>Copia del catálogo</h3><p class="sub">Guarda telas, botones y precios en un archivo, para tener una copia o pasarlos a otro equipo.</p><div class="foto"><button type="button" data-a="exportar">Guardar catálogo</button><label class="sec">Abrir catálogo<input type="file" id="catalogo" accept=".json,application/json"></label></div></div>`; }
   };
+  // lo que se puede cambiar en cada pedazo: primero lo que más se usa, lo demás queda doblado
+  const PEDAZO = {
+    tela: () => `${color('tela', 'Color')}${telaMia() ? '' : mini('patron', 'Dibujo', '108 180 80 110', { saco: 'cerrado' })}${texto('material', 'Tejido')}${mas('favorece', 'Lo que le favorece a esta persona', favorece())}${mas('telas', 'Telas de la empresa', eligeTela())}`,
+    solapa: () => `${mini('solapa', 'Forma', '112 150 176 215', { saco: 'cerrado' })}${texto('raso', 'Acabado')}${mas('ojal', 'Ojal y costura a mano', color('ojal', 'Ojal de la solapa') + color('puntada', 'Costura a mano en los bordes'))}`,
+    botones: () => `${mini('botones', 'Cuántos', '105 160 190 330', { saco: 'cerrado' })}${eligeBoton()}${color('hiloBoton', 'Color del hilo')}`,
+    corte: () => `${mini('estilo', 'Corte', '70 120 260 260', { saco: 'cerrado' })}${mas('abertura', 'Abertura de la espalda', ilustrado('abertura', 'Cuántas') + '<p class="sub">Va en el pedido; en el modelo 3D no se dibuja.</p>')}`,
+    bolsillos: () => `${ilustrado('bolsillo', 'Forma')}${texto('boletero', 'Bolsillo pequeño de boletos')}`,
+    camisa: () => color('camisa', 'Color'),
+    corbata: () => `${mini('cuello', 'Qué lleva', '140 125 120 150')}${d.cuello === 'nada' ? '' : color('colorCorbata', 'Color')}${d.cuello === 'corbata' ? texto('patronCorbata', 'Dibujo') : ''}`,
+    panuelo: () => `${color('panuelo', 'Pañuelo')}${color('flor', 'Flor en la solapa')}`,
+    chaleco: () => d.pieza === '3' ? `${mini('chaleco', 'Forma', '115 160 170 265', { saco: 'sin' })}${color('colorChaleco', 'Color')}<div class="acc"><button type="button" data-k="pieza" data-v="2">Quitar el chaleco</button></div>` : '<div class="con"><p>Este traje es de dos piezas.</p><div class="acc" style="margin-top:12px"><button type="button" class="pri" data-k="pieza" data-v="3">Agregar chaleco</button></div></div>',
+    pantalon: () => `${mini('pantalon', 'Forma', '95 355 210 520', { saco: 'sin' })}${color('colorPantalon', 'Color')}${ilustrado('ruedo', 'Ruedo: cómo termina abajo')}`,
+    zapatos: () => `<div><h3>Modelo</h3><div class="op a">${CAT.zapato.map(([v, n]) => bot('zapato', v, zapato(v, d.colorZapato, d.acabado) + `<span>${n}</span>`, 'img zap')).join('')}</div></div>${color('colorZapato', 'Color')}${mas('suela', 'Acabado y suela', `${texto('acabado', 'Acabado')}<div><h3>Suela</h3><div class="mue">${CAT.suela.map(([v, n]) => bot('suela', v, `<i style="background:${{ negra: '#151517', cuero: '#a8743f', blanca: '#f4f2ec', roja: '#b3121d' }[v]}"></i>${n}`)).join('')}</div></div>`)}`,
+    interior: () => `${color('forro', 'Color del forro')}<div><h3>Estampado del forro</h3><div class="op b">${CAT.forroDib.map(([v, n]) => bot('forroDib', v, `<img src="${Prendas3D.cuadro(d, v)}" alt=""><span>${n}</span>`, 'img pano')).join('')}</div></div>
+      ${texto('forroTipo', 'Cuánto forro lleva')}${color('vivo', 'Vivo: el cordón de los bordes')}
+      ${mas('porDentro', 'Bolsillos y etiqueta', `${texto('bolsIn', 'Bolsillos interiores')}${texto('cierreIn', 'Cierre del bolsillo')}${texto('etiqueta', 'Etiqueta')}${d.etiqueta === 'nombre' && !d.nombre.trim() ? '<p class="sub">Escribe el nombre del cliente abajo para verlo en la etiqueta.</p>' : ''}`)}
+      <div><h3>Bordado por dentro</h3><div class="form"><label>Nombre del cliente<input type="text" id="nombreIn" data-t="nombre" maxlength="60" autocomplete="off" value="${esc(d.nombre)}"></label><label>Frase dentro del saco<input type="text" id="frase" data-t="frase" maxlength="40" autocomplete="off" value="${esc(d.frase)}" placeholder="Una fecha, un nombre…"></label><label>Iniciales<input type="text" id="iniIn" data-t="ini" maxlength="4" autocomplete="off" value="${esc(d.ini)}" placeholder="${esc(letras() || 'A.L.')}"></label></div></div>
+      ${d.ini ? texto('iniLugar', 'Dónde van las iniciales') : ''}${d.ini || d.frase ? texto('iniLetra', 'Tipo de letra') + color('iniHilo', 'Color del hilo') : ''}`,
+    iniciales: () => `<div class="form"><label>Iniciales<input type="text" id="ini" data-t="ini" maxlength="4" autocomplete="off" value="${esc(d.ini)}" placeholder="${esc(letras() || 'A.L.')}"></label></div>
+      ${letras() && d.ini !== letras() ? `<div class="acc"><button type="button" data-a="misiniciales">Usar ${esc(letras())}</button></div>` : ''}<div id="bordado" class="bordado" aria-live="polite">${bordado()}</div>
+      ${d.ini ? `${texto('iniLugar', 'Dónde van')}${texto('iniLetra', 'Tipo de letra')}${color('iniHilo', 'Color del hilo')}` : ''}`
+  };
+  // dibujo pequeño y valor actual de cada pedazo, para la lista
+  const RESUMEN = (() => { const f = (caja, extra = {}) => figura({ ...d, saco: 'cerrado', ...extra }, { vista: caja, plano: 1, alt: '' }), c = (v) => `<em style="background:${v}"></em>`, m = (t) => t.toLowerCase(), o = (k) => nom(k) || ''; return {
+    tela: () => [c(d.tela), `${esc(nomTela())}, ${m(o('material'))}`], solapa: () => [f('118 165 100 100'), o('solapa')], botones: () => [f('140 245 120 120'), `${o('botones')}, ${esc(m(Taller.de(d.boton).nombre))}`], corte: () => [f('85 130 230 230'), o('estilo')], bolsillos: () => [Detalles.dibujo('bolsillo', d.bolsillo || 'tapa'), o('bolsillo')],
+    camisa: () => [c(d.camisa), o('camisa')], corbata: () => [f('155 135 90 90'), d.cuello === 'nada' ? 'Cuello abierto' : `${o('cuello')}, ${m(o('colorCorbata'))}`], panuelo: () => [f('205 205 80 80'), [d.panuelo === 'no' ? '' : 'Pañuelo ' + m(o('panuelo')), d.flor === 'no' ? '' : 'flor ' + m(o('flor'))].filter(Boolean).join(', ') || 'Sin pañuelo'],
+    chaleco: () => d.pieza === '3' ? [f('120 165 160 160', { saco: 'sin' }), o('chaleco')] : [c('#0000'), 'No lleva'], pantalon: () => [f('95 400 210 420', { saco: 'sin' }), `${o('pantalon')}, ${d.colorPantalon === 'igual' ? 'igual al saco' : m(o('colorPantalon'))}`], zapatos: () => [zapato(d.zapato, d.colorZapato, d.acabado), `${o('zapato')}, ${m(o('colorZapato'))}`],
+    interior: () => [c(d.forro), `Forro ${m(o('forro'))}`], iniciales: () => [`<strong>${esc(d.ini || '–')}</strong>`, d.ini ? o('iniLugar') : 'Sin bordado'] }; })();
   const ajustes = () => { const hablar = 'speechSynthesis' in window, fila = (t, a, ops, v) => `<div><h3>${t}</h3><div class="mue">${ops.map(([k, n]) => `<button type="button" style="padding-left:14px" data-${a}="${k}" ${pr(v === k)}>${n}</button>`).join('')}</div></div>`;
     return `<h2 id="dialogoT">Ajustes</h2>${fila('Tamaño del texto', 'texto', [['1', 'Normal'], ['1.15', 'Grande'], ['1.3', 'Muy grande'], ['1.5', 'Enorme']], lectura.texto)}${fila('Letra', 'letra', [['normal', 'Elegante'], ['legible', 'Fácil de leer']], lectura.letra)}${fila('Botones de la pantalla', 'blancos', [['normal', 'Normales'], ['grandes', 'Grandes']], lectura.blancos)}${fila('Colores de la pantalla', 'tema', [['auto', 'Como el equipo'], ['claro', 'Claros'], ['oscuro', 'Oscuros']], lectura.tema)}${fila('Contraste', 'contraste', [['normal', 'Normal'], ['alto', 'Alto']], lectura.contraste)}${fila('Animaciones', 'mov', [['si', 'Activadas'], ['no', 'Modelo quieto']], quieto ? 'no' : 'si')}${hablar ? fila('Leer en voz alta cada cambio', 'voz', [['no', 'No'], ['si', 'Sí']], lectura.voz) + '<div class="acc"><button type="button" data-leer="1">Escuchar el diseño</button></div>' : ''}<div><h3>Con el teclado</h3><dl class="teclas">${[['Alt + Mayús + flechas', 'Paso anterior o siguiente'], ['Flechas, sobre el modelo', 'Girar e inclinar'], ['Más y menos, sobre el modelo', 'Acercar y alejar'], ['Inicio, sobre el modelo', 'Volver al frente'], ['Ctrl + Z', 'Deshacer'], ['Ctrl + S', 'Guardar']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div><button type="button" class="pri" data-cerrar="1">Cerrar</button>`; };
   const cons = () => { const c = consejos(d); return `<div class="con"><h3>Consejo del sastre</h3>${c.length ? `<ul>${c.map((t) => `<li>${t}</li>`).join('')}</ul>` : `<p style="margin-top:6px">La combinación funciona para: ${OCASIONES[d.ocasion].n.toLowerCase()}.</p>`}</div>`; };
@@ -176,10 +177,10 @@
     if (en3d) {
       const espera = setTimeout(() => { $('#carga').hidden = false; }, 500);
       armado = Vista3D.pintar($('#tres'), { ...d, ...(trazo && ['interior', 'capas'].includes(d.saco) ? { saco: 'cerrado' } : {}), empresa: Taller.datos.nombre, tf: Telas.firma(d), fb: Taller.firma(d.boton) }, !trazo && ['interior', 'capas'].includes(d.saco) ? d.saco : vista).catch((e) => { console.error(e); modo = 'dibujo'; trazo = true; escenario(); avisar('No se pudo abrir el 3D (necesita internet). Te mostramos el boceto.'); }).finally(() => { clearTimeout(espera); $('#carga').hidden = true; });
-    } else { $('#lienzo').innerHTML = figura(d, { vista, escena: O, alt: `${nom('pieza')}, ${esc(nomTela())}, zapato ${nom('zapato')}` }); }
+    } else { $('#lienzo').innerHTML = figura(d, { vista: { pecho: 'torso', pierna: 'todo' }[vista] || vista, escena: O, alt: `${nom('pieza')}, ${esc(nomTela())}, zapato ${nom('zapato')}` }); }
     $('#tres').setAttribute('aria-label', `${trazo ? 'Boceto' : 'Modelo 3D'}: ${nom('pieza').toLowerCase()}, tela ${nomTela().toLowerCase()}, solapa ${nom('solapa').toLowerCase()}, camisa ${nom('camisa').toLowerCase()}, ${d.cuello === 'nada' ? 'cuello abierto' : nom('cuello').toLowerCase() + ' ' + nom('colorCorbata').toLowerCase()}, zapato ${nom('zapato').toLowerCase()} ${nom('colorZapato').toLowerCase()}`); $('#ayuda3d').hidden = !en3d;
     $('#perfil').innerHTML = zapato(d.zapato, d.colorZapato, d.acabado) + nom('zapato');
-    const emp = Taller.datos.nombre || 'Diseñador de trajes'; if ($('h1').textContent !== emp) $('h1').textContent = emp;
+    marca();
     $('#resumen').innerHTML = `<b>${esc(d.nombre || O.n)}</b>${nom('pieza')}, ${nom('estilo').toLowerCase()}, ${telaMia() ? esc(nomTela()) : nomTela().toLowerCase()}`;
     const antes = ['#modoSeg', '#sacoSeg', '#horaSeg', '#vistaSeg'].map((id) => [id, $(id + ' [aria-pressed=true]')?.getBoundingClientRect()]);
     const seg = (id, ops, v, a) => $(id).innerHTML = ops.map(([k, n]) => `<button type="button" data-${a}="${k}" ${pr(v === k)}>${n}</button>`).join('');
@@ -190,20 +191,24 @@
     seg('#vistaSeg', [['todo', en3d ? 'Cuerpo' : 'Completo'], ['torso', 'Torso'], ['rostro', 'Rostro'], ['pies', 'Zapatos']], en3d && !trazo && ['interior', 'capas'].includes(d.saco) ? '' : vista, 'vista');
     if (en3d) $('#vistaSeg').insertAdjacentHTML('beforeend', `<button type="button" data-pasarela="1" ${pr(Vista3D.pasarela)}>Girar</button>${quieto || trazo ? '' : `<button type="button" data-a="presentar">Presentar</button>`}`);
     for (const [id, r] of antes) correr($(id + ' [aria-pressed=true]'), r);
+    $('#entero').hidden = !en3d || (vista === 'todo' && !['interior', 'capas', 'camisa', 'sin'].includes(d.saco)); Puntos.ver = en3d && !trazo && !['interior', 'capas'].includes(d.saco) && vista !== 'rostro' && !Vista3D.pasarela; Puntos.abierto = ['camisa', 'sin'].includes(d.saco); Puntos.activa = tab === 'traje' ? parte : '';
     $('#deshacer').disabled = !historia.length;
   }
   // guía de abajo: en qué paso va y cuál sigue
   const vistos = new Set();
   function pie() {
     const i = TABS.findIndex((t) => t[0] === tab), en = i < PASOS, p = $('#pie'), foco = p.contains(document.activeElement) ? document.activeElement.dataset.paso : null;
+    if (tab === 'traje' && parte) { const n = PARTES.findIndex((q) => q.id === parte), a = PARTES[n - 1], z = PARTES[n + 1]; p.innerHTML = `${a ? `<button type="button" data-parte="${a.id}" aria-label="Parte anterior: ${a.n}">Anterior</button>` : '<span></span>'}<button type="button" class="pri" data-parte="">Listo</button>${z ? `<button type="button" data-parte="${z.id}" aria-label="Parte siguiente: ${z.n}">Siguiente</button>` : '<span></span>'}`; return; }
     p.innerHTML = en ? `${i ? `<button type="button" data-paso="${i - 1}" aria-label="Paso anterior: ${TABS[i - 1][1]}">Anterior</button>` : '<button type="button" data-a="expo">Ver trajes</button>'}<p><span>Paso ${i + 1} de ${PASOS}</span><progress max="${PASOS}" value="${i + 1}" aria-label="Avance"></progress></p>${i < PASOS - 1 ? `<button type="button" class="pri" data-paso="${i + 1}">Siguiente: ${TABS[i + 1][1].toLowerCase()}</button>` : '<button type="button" class="pri" data-a="guardar">Guardar diseño</button>'}` : `<button type="button" data-paso="${Math.max(0, TABS.findIndex((t) => t[0] === volver))}">Volver al diseño</button>`;
     if (foco !== null) c_foco();
   }
   const c_foco = () => $('#cuerpo h2')?.focus({ preventScroll: true });
   let volver = 'traje';
   // al entrar a un paso, la cámara y las capas muestran lo que se va a cambiar
-  const VE = { traje: 'todo', saco: 'torso', pantalon: 'todo', botones: 'torso', tela: 'torso', camisa: 'torso', zapatos: 'pies', detalles: 'torso', cliente: 'rostro', ocasion: 'todo', ficha: 'todo' };
-  const entrar = () => { if (modo !== '3d') return; if (VE[tab]) { vista = VE[tab]; Vista3D.pasarela = false; } if (tab === 'interior') { trazo = false; d.saco = 'interior'; } else if (tab === 'pantalon') d.saco = 'camisa'; else if (tab === 'traje') d.saco = d.pieza === '3' ? 'abierto' : 'cerrado'; else if (VE[tab]) d.saco = 'cerrado'; };
+  const VE = { traje: 'todo', cliente: 'rostro', ocasion: 'todo', ficha: 'todo' };
+  const entrar = () => { parte = ''; if (modo !== '3d') return; if (VE[tab]) { vista = VE[tab]; Vista3D.pasarela = false; d.saco = 'cerrado'; } };
+  const mirar = () => { const q = laParte(); if (!q || modo !== '3d') return; vista = q.v; Vista3D.pasarela = false; if (q.s === 'interior') trazo = false; if (d.saco !== 'capas' || q.s === 'interior') d.saco = q.s === 'sin' && d.pieza !== '3' ? 'cerrado' : q.s; };
+  const irParte = (id) => { if (id === 'persona') { tab = 'cliente'; entrar(); } else { tab = 'traje'; if (id) { parte = id; mirar(); if (id === 'iniciales' && d.ini && d.iniLugar !== 'forro') vista = 'mano'; } else entrar(); } todo(true); c_foco(); anunciar(parte ? laParte().n : id ? 'Persona' : 'Todo el traje'); };
   const irPaso = (n) => { if (n < 0 || n >= TABS.length) return; if (TABS.findIndex((t) => t[0] === tab) < PASOS) volver = tab; tab = TABS[n][0]; entrar(); todo(true); c_foco(); anunciar(n < PASOS ? `Paso ${n + 1} de ${PASOS}: ${TABS[n][1]}` : TABS[n][1]); };
   // --- voz: lo que cambia se avisa al lector de pantalla y, si se pide, se lee en voz alta ---
   const decir = (t) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-CO'; const v = speechSynthesis.getVoices().filter((q) => q.lang.startsWith('es')); u.voice = v.find((q) => q.lang === 'es-CO') || v.find((q) => q.lang === 'es-US' || q.lang === 'es-MX') || v[0] || null; u.onend = u.onerror = () => { $('#oir').setAttribute('aria-pressed', 'false'); }; speechSynthesis.speak(u); } catch { } };
@@ -214,18 +219,19 @@
     const T = $('#tabs'), i1 = TABS.findIndex((t) => t[0] === tab), i0 = TABS.findIndex((t) => t[0] === antesTab); if (!T.firstChild) T.innerHTML = TABS.map(([k, n]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="cuerpo" data-tab="${k}">${n}</button>`).join('') + '<i id="raya"></i>';
     for (const b of T.querySelectorAll('button')) { const si = b.dataset.tab === tab; b.setAttribute('aria-selected', si); b.classList.toggle('hecho', vistos.has(b.dataset.tab) && !si); b.tabIndex = si ? 0 : -1; if (si) { $('#raya').style.cssText = `width:${b.offsetWidth}px;transform:translateX(${b.offsetLeft}px)`; if (antesTab !== tab) T.scrollTo({ left: b.offsetLeft - T.clientWidth / 2 + b.offsetWidth / 2, behavior: quieto || !antesTab ? 'auto' : 'smooth' }); } }
     c.setAttribute('aria-labelledby', 'tab-' + tab); c.style.setProperty('--lado', i0 < 0 || i0 === i1 ? '0px' : i1 > i0 ? '28px' : '-28px');
-    c.innerHTML = PANEL[tab](); c.scrollTop = arriba ? 0 : y; if (arriba) { c.classList.remove('entra'); void c.offsetWidth; } c.classList.toggle('entra', !!arriba); antesTab = tab; pie();
+    const abre = $('#ver'); if (arriba && abre) abre.open = false; c.innerHTML = PANEL[tab](); c.scrollTop = arriba ? 0 : y; if (arriba) { c.classList.remove('entra'); void c.offsetWidth; } c.classList.toggle('entra', !!arriba); antesTab = tab; pie();
   }
   const todo = (arriba) => { escenario(); panel(arriba); persistir(); };
 
   // --- acciones ---
-  const ATR = ['texto', 'contraste', 'letra', 'blancos', 'tema', 'voz', 'persona', 'sug', 'edita', 'oculta', 'paso', 'bothay', 'telahay', 'cerrar', 'quitar', 'propia', 'carag', 'mov', 'ctx', 'pasarela', 'modo', 'k', 'oc', 'look', 'saco', 'vista', 'tab', 'a', 'abrir', 'borrar'];
+  const ATR = ['texto', 'contraste', 'letra', 'blancos', 'tema', 'voz', 'persona', 'sug', 'edita', 'oculta', 'paso', 'bothay', 'telahay', 'cerrar', 'parte', 'quitar', 'propia', 'carag', 'mov', 'ctx', 'pasarela', 'modo', 'k', 'oc', 'look', 'saco', 'vista', 'tab', 'a', 'abrir', 'borrar'];
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const t = b.dataset, vuelve = ATR.filter((a) => a in t).map((a) => `[data-${a}="${t[a]}"]`).join('') + (t.v ? `[data-v="${t.v}"]` : '');
     let arriba = false;
     if (b.id === 'oir') { const va = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', va); if (va) decir(describir()); else speechSynthesis.cancel(); return; }
     if (t.leer) { decir(describir()); return; }
+    if ('parte' in t) { irParte(t.parte); return; }
     if ('paso' in t) { irPaso(+t.paso); return; }
     if (b.id === 'ajustes') { const q = $('#dialogo'); q.innerHTML = ajustes(); q.showModal(); return; }
     if (t.cerrar) { $('#dialogo').close(); return; }
@@ -256,8 +262,8 @@
     else if (t.carag) { const c = caras.find((q) => q.id === +t.carag); if (!c || c.f.foto === d.foto) return; recordar(); guardarCara(); avisosFoto = []; d = hombre({ ...d, persona: '', ...JSON.parse(JSON.stringify(c.f)) }); vista = 'rostro'; }
     else if (t.caraborra) { if (b.textContent !== '¿Borrar?') { b.textContent = '¿Borrar?'; return; } const i = +t.caraborra; almacen('readwrite', (s) => s.delete(i)).then(() => { caras = caras.filter((c) => c.id !== i); panel(); }); return; }
     else if (t.oc || t.look) {
-      recordar(); d.propia = ''; if (t.oc) d.ocasion = t.oc;
-      const l = OCASIONES[d.ocasion].looks[t.look || 0][1]; d = { ...d, ...l, saco: l.pieza === '3' ? 'abierto' : 'cerrado' };
+      // cambiar la ocasión cambia el lugar y las sugerencias; el traje que ya está hecho no se toca
+      recordar(); if (t.oc) { d.ocasion = t.oc; d.fondo = 'ocasion'; } else { const l = OCASIONES[d.ocasion].looks[t.look][1]; d = { ...d, ...l, propia: '', saco: l.pieza === '3' ? 'abierto' : 'cerrado' }; }
     } else if (t.k) {
       recordar(); d[t.k] = t.v; if (t.k === 'tela') d.propia = ''; if (t.k === 'rostro') { sinFoto(); } if (t.k === 'rostro') [d.piel, d.colorPelo, d.peinado, d.barba] = TONO_ROSTRO[t.v];
       if ((t.k === 'pieza' && t.v === '3') || t.k === 'forro') d.saco = 'abierto';
@@ -282,13 +288,14 @@
     if (modo === '3d') {
       const va = { todo: ['hora', 'pose', 'fondo', 'colorFondo', 'pieza', 'estilo', 'tela', 'patron', 'material', 'pantalon'], torso: ['camisa', 'cuello', 'colorCorbata', 'patronCorbata', 'raso', 'solapa', 'botones', 'boton', 'panuelo', 'flor', 'bolsillo', 'boletero', 'ojal', 'puntada', 'hiloBoton'], pies: ['zapato', 'colorZapato', 'acabado', 'suela', 'ruedo'], mano: ['iniLugar', 'iniLetra', 'iniHilo'], rostro: ['gafas', 'colorGafas', 'lente', 'rostro', 'piel', 'colorPelo', 'peinado', 'sienes', 'barba'] };
       for (const v in va) if (va[v].includes(t.k)) vista = v;
-      if (vista === 'mano' && (!d.ini || d.iniLugar === 'forro' || d.pose !== 'natural')) vista = 'torso'; if (t.oc || t.look) vista = 'todo';
-      if (t.k) { if (['forro', 'forroDib', 'forroTipo', 'vivo', 'bolsIn', 'cierreIn', 'etiqueta'].includes(t.k)) d.saco = 'interior'; else if (['iniLugar', 'iniLetra', 'iniHilo'].includes(t.k) && tab === 'interior') d.saco = d.iniLugar === 'puno' && t.k === 'iniLugar' ? 'cerrado' : 'interior'; else if (d.saco === 'interior' || d.saco === 'abierto') d.saco = 'cerrado'; }
+      if (vista === 'mano' && (!d.ini || d.iniLugar === 'forro' || d.pose !== 'natural')) vista = 'torso'; if (t.oc || t.look) vista = 'todo'; if (t.oc) trazo = false;
+      if (t.k) { if (['forro', 'forroDib', 'forroTipo', 'vivo', 'bolsIn', 'cierreIn', 'etiqueta'].includes(t.k)) d.saco = 'interior'; else if (['iniLugar', 'iniLetra', 'iniHilo'].includes(t.k) && parte === 'interior') d.saco = d.iniLugar === 'puno' && t.k === 'iniLugar' ? 'cerrado' : 'interior'; else if (d.saco === 'interior' || d.saco === 'abierto') d.saco = 'cerrado'; }
       if (['colorPantalon', 'pantalon', 'ruedo'].includes(t.k)) { if (d.saco !== 'capas') d.saco = 'camisa'; if (t.k !== 'ruedo') vista = 'todo'; }
       if (t.k === 'pieza') d.saco = t.v === '3' ? 'capas' : 'cerrado';
       if (t.k === 'colorChaleco' || t.k === 'chaleco') { d.saco = 'sin'; vista = 'torso'; }
       if (t.sug || t.edita) vista = t.sug ? 'todo' : 'torso'; if (t.sug && d.pieza === '3') d.saco = 'cerrado'; if (['solapa', 'botones', 'boton', 'raso', 'panuelo', 'flor', 'bolsillo', 'boletero', 'ojal', 'puntada', 'hiloBoton'].includes(t.k) && d.saco !== 'capas') d.saco = 'cerrado';
-      if (['hora', 'fondo', 'colorFondo'].includes(t.k)) trazo = false; if (t.oc || t.look || t.sug || ['pieza', 'estilo'].includes(t.k)) { Vista3D.vuelta(); if (t.oc || t.look || t.sug) Vista3D.gesto('boton', 2600); }
+      if (parte && tab === 'traje' && t.k && !['interior', 'iniciales'].includes(parte)) mirar(); // la cámara se queda en lo que se está cambiando
+      if (['hora', 'fondo', 'colorFondo'].includes(t.k)) trazo = false; if (t.look || t.sug || (t.k === 'pieza' && !parte)) { Vista3D.vuelta(); if (t.oc || t.look || t.sug) Vista3D.gesto('boton', 2600); }
     }
     if (t.edita || t.bothay || t.oculta) Taller.cargar().then(escenario);
     todo(arriba); { const c = consejos(d), n = c.filter((q) => !antesC.includes(q)); if (t.oc || t.look || t.sug || b.id === 'deshacer') anunciar(describir()); else if (t.k || t.propia) anunciar([b.innerText.trim().replace(/\s*\n\s*/g, ', '), n.length ? 'Consejo: ' + n.join(' ') : ''].filter(Boolean).join('. ')); }
@@ -375,13 +382,13 @@
     }
     if (e.target.dataset.libre) { const k = e.target.dataset.libre; if (!tocado) { recordar(); tocado = true; } d[k] = e.target.value; if (k === 'tela') d.propia = ''; clearTimeout(pausaTela); pausaTela = setTimeout(escenario, 160); return; }
     const { emp, bot: cb, id } = e.target.dataset;
-    if (emp) { Taller.poner({ [emp]: e.target.value }); if (emp === 'nombre') $('h1').textContent = e.target.value || 'Diseñador de trajes'; return; }
+    if (emp) { Taller.poner({ [emp]: e.target.value }); marca(); return; }
     if (cb) { Taller.cambiar(id, { [cb]: e.target.value, ...(cb === 'mat' && Taller.MAT[e.target.value].c && !Taller.de(id).foto ? { color: Taller.MAT[e.target.value].c } : {}) }); if (cb === 'mat') todo(); else if (cb === 'color' || cb === 'ag') { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(escenario); } return; }
     if (n) {
       const v = +e.target.value; if (e.target.value === '' || v < +e.target.min || v > +e.target.max) return;
       if (!tocado) { recordar(); tocado = true; }
       d[n] = v; document.querySelectorAll(`[data-n="${n}"]`).forEach((i) => { if (i !== e.target) i.value = v; });
-    } else if (t) { d[t] = e.target.value; if (t === 'ini' || t === 'frase') { clearTimeout(pausaBordado); pausaBordado = setTimeout(() => Detalles.listas().then(() => { const q = $('#bordado'); if (q) q.innerHTML = bordado(); }), 120); if (modo === '3d' && tab !== 'interior' && t === 'ini' && d.ini && d.iniLugar !== 'forro' && d.pose === 'natural') vista = 'mano'; if (tab === 'interior' && t === 'ini' && d.ini && d.iniLugar === 'puno') d.iniLugar = 'ambos'; } } else return;
+    } else if (t) { d[t] = e.target.value; if (t === 'ini' || t === 'frase') { clearTimeout(pausaBordado); pausaBordado = setTimeout(() => Detalles.listas().then(() => { const q = $('#bordado'); if (q) q.innerHTML = bordado(); }), 120); if (modo === '3d' && parte !== 'interior' && t === 'ini' && d.ini && d.iniLugar !== 'forro' && d.pose === 'natural') vista = 'mano'; if (parte === 'interior' && t === 'ini' && d.ini && d.iniLugar === 'puno') d.iniLugar = 'ambos'; } } else return;
     cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(escenario);
   });
   document.addEventListener('change', (e) => {
@@ -407,11 +414,13 @@
     else if (e.altKey && e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); irPaso(Math.min(PASOS - 1, TABS.findIndex((t) => t[0] === tab) + (e.key === 'ArrowRight' ? 1 : -1))); } });
   document.addEventListener('toggle', (e) => { const k = e.target.dataset?.mas; if (k) e.target.open ? abiertos.add(k) : abiertos.delete(k); if (k === 'lugar' && e.target.open && modo === '3d') Vista3D.preparar({ ...d, hora: d.hora === 'noche' ? 'dia' : 'noche' }); }, true);
   if (!('speechSynthesis' in window)) $('#oir').hidden = true; else speechSynthesis.getVoices();
+  Puntos.iniciar($('#puntos'), $('#tres'), irParte, () => modo === '3d' && !trazo && !['interior', 'capas'].includes(d.saco) && $('#cine').hidden); Vista3D.alPintar = Puntos.seguir;
+  document.addEventListener('pointerdown', (e) => { const v = $('#ver'); if (v.open && !v.contains(e.target)) v.open = false; });
   const antesD = { ...d }; let elegido = false;
   // la exposición: se elige un traje y queda listo para configurarlo paso a paso
   if (ini?.d) Expo.cerrar(); else Expo.abrir(d, !!guardado.actual);
   Expo.al((q) => {
-    elegido = true; if (q.traje) { recordar(); d = { ...d, ...q.traje.l, propia: '', bolsillo: 'tapa', ruedo: 'recto', pose: 'natural', expo: q.traje.id, saco: 'cerrado' }; tab = 'traje'; vista = 'todo'; trazo = false; Vista3D.vuelta(); anunciar(`${q.traje.n}. Paso 1 de ${PASOS}: piezas`); }
+    elegido = true; if (q.traje) { recordar(); d = { ...d, ...q.traje.l, ...q.cambios, propia: '', bolsillo: 'tapa', ruedo: 'recto', pose: 'natural', expo: q.traje.id, saco: 'cerrado' }; tab = 'traje'; parte = ''; vista = 'todo'; trazo = false; Vista3D.vuelta(); anunciar(`${q.traje.n}. Toca lo que quieras cambiar.`); }
     else if (q.ir === 'foto') { tab = 'cliente'; vista = 'rostro'; d.saco = 'cerrado'; }
     vistos.clear(); if (q.ir === 'seguir') panel(); else todo(true); c_foco();
   });

@@ -34,6 +34,7 @@ const Rostro = (() => {
     const [f, b] = [cara[10], cara[152]], u = [f[0] - b[0], f[1] - b[1]];
     const cab = [.1, .15, .2].flatMap((k) => zona(f[0] + u[0] * k, f[1] + u[1] * k, 16)).sort((a, b) => L(a) - L(b)), pelo = prom(cab.slice(cab.length * .15 | 0, cab.length * .6 | 0));
     const ba = prom([199, 175, 152, 171, 396].flatMap((i) => zona(cara[i][0], cara[i][1], 7)));
+    { const l = L(piel), g = Math.min(piel[1], piel[0] / 1.24), b = Math.min(piel[2], piel[0] / 1.5), k = l / (piel[0] * .3 + g * .59 + b * .11); piel[0] *= k; piel[1] = g * k; piel[2] = b * k; } // una luz verdosa o azulada en la foto no cambia el tono de la piel
     return { piel: aHex(piel), pelo: aHex(L(pelo) < L(piel) * .8 ? pelo.map((v) => v * .9) : pelo), barba: L(ba) < L(piel) * .6 ? ba : null, rgb: piel, peinado: medirPeinado(im, cara, L(pelo), L(piel)) };
   }
 
@@ -57,17 +58,22 @@ const Rostro = (() => {
     const R = new Float32Array(360), pts = ov.map((p) => [Math.atan2(p[1] - cy, p[0] - cx) * 180 / Math.PI + 180, Math.hypot(p[0] - cx, p[1] - cy)]).sort((a, b) => a[0] - b[0]);
     for (let a = 0; a < 360; a++) { let i = pts.findIndex((p) => p[0] >= a); if (i < 0) i = 0; const q = pts[i], p = pts[(i + pts.length - 1) % pts.length], d = (q[0] - p[0] + 360) % 360 || 1, t = ((a - p[0] + 360) % 360) / d; R[a] = p[1] + (q[1] - p[1]) * t; }
     const rad = (X, Y) => Math.hypot(X - cx, Y - cy) / R[Math.floor(Math.atan2(Y - cy, X - cx) * 180 / Math.PI + 180) % 360];
-    // color de piel promedio por zonas, sin contar pelo ni barba
-    const G = 40, k = N / G; let g = new Float32Array(G * G * 4);
-    for (let Y = 0; Y < N; Y += 2) for (let X = 0; X < N; X += 2) { const j = (Y * N + X) * 4, l = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; if (rad(X, Y) > 1 || l < lt * .55 || D[j] < D[j + 2] * 1.08) continue; const q = ((Y / k | 0) * G + (X / k | 0)) * 4; g[q] += D[j]; g[q + 1] += D[j + 1]; g[q + 2] += D[j + 2]; g[q + 3]++; }
-    for (let v = 0; v < 10; v++) { const h = new Float32Array(g.length); for (let Y = 0; Y < G; Y++) for (let X = 0; X < G; X++) for (let q = 0; q < 4; q++) { let s = 0; for (const [i, j, w] of [[0, 0, 4], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]]) { const a = X + i, b = Y + j; if (a >= 0 && b >= 0 && a < G && b < G) s += g[(b * G + a) * 4 + q] * w; } h[(Y * G + X) * 4 + q] = s / 8; } g = h; }
-    const rz = new Float32Array(G * G * 3); for (let i = 0; i < G * G; i++) for (let q = 0; q < 3; q++) rz[i * 3 + q] = g[i * 4 + 3] > 1e-4 ? Math.max(.68, Math.min(1.5, T[q] / (g[i * 4 + q] / g[i * 4 + 3]))) : 1;
+    // La foto trae su propia luz pintada encima. Se separa en dos: la luz (suave, va cambiando despacio) y la piel (poros, arrugas, barba).
+    // La luz se empareja y la piel se deja intacta; la luz de verdad la pone después la escena.
+    const G = 64, k = N / G, luma = (j) => D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; let g = new Float32Array(G * G * 2); const yb = cara[61][1] * .6 + cara[2][1] * .4, xb0 = cara[46][0] - 6, xb1 = cara[276][0] + 6, yo = cara[50][1];
+    for (let Y = 0; Y < N; Y += 2) for (let X = 0; X < N; X += 2) { const j = (Y * N + X) * 4, l = luma(j); if (rad(X, Y) > 1.06 || l < lt * .14 || l > lt * 2.2) continue; const q = ((Y / k | 0) * G + (X / k | 0)) * 2, w = (X > xb0 && X < xb1 && Y < yo) || Y > yb ? paso(.34, .7, l / lt) : paso(.14, .42, l / lt); g[q] += l * w; g[q + 1] += w; }
+    for (let v = 0; v < 14; v++) { const h = new Float32Array(g.length); for (let Y = 0; Y < G; Y++) for (let X = 0; X < G; X++) for (let q = 0; q < 2; q++) { let s = 0; for (const [i, j, w] of [[0, 0, 4], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]]) { const a = X + i, b = Y + j; if (a >= 0 && b >= 0 && a < G && b < G) s += g[(b * G + a) * 2 + q] * w; } h[(Y * G + X) * 2 + q] = s / 8; } g = h; }
+    const rz = new Float32Array(G * G); for (let i = 0; i < G * G; i++) rz[i] = g[i * 2 + 1] > 1e-4 ? Math.max(.5, Math.min(2.4, lt / (g[i * 2] / g[i * 2 + 1]))) : 1;
+    const TN = T.map((v) => v / lt), el = (L, gr) => { const X = L.map((i) => cara[i][0]), Y = L.map((i) => cara[i][1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), a = (x1 - x0) / 2 * gr, b = Math.max((y1 - y0) / 2 * gr, a * .34); return (x, y) => paso(1.25, .85, Math.hypot((x - (x0 + x1) / 2) / a, (y - (y0 + y1) / 2) / b)); };
+    const boca = el([61, 291, 0, 17], 1.02), ojos = [el([33, 133, 159, 145], 1.05), el([362, 263, 386, 374], 1.05)];
     const al = document.createElement('canvas'); al.width = al.height = N; const ax = al.getContext('2d'), ai = ax.createImageData(N, N);
     for (let Y = 0; Y < N; Y++) { if (!(Y & 7)) await Tintas.turno(); for (let X = 0; X < N; X++) {
       const j = (Y * N + X) * 4, r = rad(X, Y); if (r > 1.3) continue;
-      const l0 = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11;
-      const f = .3 + .62 * paso(.5, .95, r), gx = Math.max(0, Math.min(G - 1.001, X / k - .5)), gy = Math.max(0, Math.min(G - 1.001, Y / k - .5)), a = gx | 0, b = gy | 0, u = gx - a, v = gy - b;
-      for (let q = 0; q < 3; q++) { const z = (rz[(b * G + a) * 3 + q] * (1 - u) + rz[(b * G + a + 1) * 3 + q] * u) * (1 - v) + (rz[((b + 1) * G + a) * 3 + q] * (1 - u) + rz[((b + 1) * G + a + 1) * 3 + q] * u) * v; D[j + q] = Math.min(255, D[j + q] * (1 + (z - 1) * f)); ai.data[j + q] = D[j + q]; }
+      const l0 = luma(j), gx = Math.max(0, Math.min(G - 1.001, X / k - .5)), gy = Math.max(0, Math.min(G - 1.001, Y / k - .5)), a = gx | 0, b = gy | 0, u = gx - a, v = gy - b;
+      const z = (rz[b * G + a] * (1 - u) + rz[b * G + a + 1] * u) * (1 - v) + (rz[(b + 1) * G + a] * (1 - u) + rz[(b + 1) * G + a + 1] * u) * v, ma = boca(X, Y), mo = Math.max(ojos[0](X, Y), ojos[1](X, Y));
+      let l = l0 * (1 + (z - 1) * (.68 + .32 * paso(.4, .8, r)) * (1 - .45 * mo)); if (l > lt * 1.12 && !(mo > .4)) l = lt * 1.12 + (l - lt * 1.12) * .45; // los brillos quemados bajan
+      const s = l / Math.max(1, l0), c = .56 - .24 * ma + .04 * mo + .3 * paso(.7, 1, r) * (1 - ma); // el color se acerca al tono de la piel, menos en labios y ojos
+      for (let q = 0; q < 3; q++) { const w = D[j + q] * s; D[j + q] = Math.max(0, Math.min(255, mo > 0 ? w + (l * (TN[q] * (1 - mo) + mo) - w) * c : w + (l * TN[q] - w) * c)); ai.data[j + q] = D[j + q]; }
       let alfa = 1 - paso(.86, .985, r);
       // la barba sale del óvalo: se conserva el pelo real que cuelga bajo el mentón
       if (m.barba && Y > cy + .3 * R[90]) alfa = Math.max(alfa, (1 - paso(.5, .78, l0 / lt)) * (1 - paso(1.1, 1.2, r)));
@@ -135,7 +141,7 @@ const Rostro = (() => {
       const j = i * 4, X = x / e, Y = y / e, r = O.r(X, Y), l = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11, lado = Math.abs(X - O.cx) / Math.max(1, Math.abs(Y - O.cy)) > .8;
       if (conPelo && m.pelo[i] > .35 && m.piel[i] < .4) { const t = m.lp * 1.6 + 14; if (l > t) for (let q = 0; q < 3; q++) D[j + q] *= t / l; } // sin reflejos de la pared en el pelo
       const barba = m.piel[i] * (1 - paso(.42, .62, l / lt)) * (Y > O.cy ? 1 : 0), p = conPelo ? m.pelo[i] : m.pelo[i] * (1 - paso(.8, .95, r)), borde = 1 - paso(lado ? .9 : .95, lado ? 1.01 : 1.05, r);
-      const sen = (O.cy - Y) / Math.max(1, Math.hypot(X - O.cx, Y - O.cy)), fin = (sen > 0 ? paso(.8, .5, sen) : paso(.62, .36, -sen)) * paso(.86, 1, r); // a los lados la foto se funde con la piel del modelo
+      const sen = (O.cy - Y) / Math.max(1, Math.hypot(X - O.cx, Y - O.cy)), fin = (sen > 0 ? paso(.8, .5, sen) : paso(.62, .36, -sen)) * paso(.93, 1.12, r); // a los lados la foto se funde con la piel del modelo
       const baja = paso(.25, .45, -sen) * paso(.88, .96, r); // bajo la mandíbula solo queda la barba, sin pared
       D[j + 3] = 255 * Math.max(barba, paso(.3, .75, p + m.piel[i]) * (1 - baja), r < .84 ? 1 : 0) * (1 - fin) * (conPelo ? 1 : paso(2, 16, Y - bajo[x]));
     } }

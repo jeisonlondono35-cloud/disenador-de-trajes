@@ -1,7 +1,7 @@
 // MI SASTRERÍA: datos de la empresa y botones. Las telas propias están en telas.js.
 // Todo se guarda en este navegador y se puede pasar a otro equipo con un archivo de catálogo.
 const Taller = (() => {
-  const CLAVE = 'disenador-taller-v1', nuevo = () => ({ nombre: '', tel: '', mano2: '', mano3: '', botones: [], ocultos: [] });
+  const CLAVE = 'disenador-taller-v1', nuevo = () => ({ nombre: 'INZALO', tel: '', mano2: '', mano3: '', botones: [], ocultos: [] });
   // materiales de botón: nombre, color con que empieza y cómo brilla
   const MAT = {
     cuerno: { n: 'Cuerno', c: '#4a2d1b' }, nacar: { n: 'Nácar', c: '#ece7dc' }, corozo: { n: 'Corozo (tagua)', c: '#7a5233' },

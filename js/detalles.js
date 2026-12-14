@@ -15,7 +15,7 @@ const Detalles = (() => {
   const BASE = { ini: '', iniLugar: 'puno', iniLetra: 'cursiva', iniHilo: '#c3a25a', frase: '', bolsillo: 'tapa', boletero: 'no', ojal: 'igual', puntada: 'igual', hiloBoton: 'igual', abertura: '2', ruedo: 'recto', gafas: 'no', colorGafas: '#17171a', lente: 'claro' };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), css = (c, k = 1, a = 1) => `rgba(${c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join()},${a})`;
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const LETRA = { cursiva: ['400 1px "Pinyon Script","Snell Roundhand","Segoe Script",cursive', 1.28], clasica: ['600 1px "Bodoni Moda",Didot,Georgia,serif', 1], bloque: ['600 1px Figtree,system-ui,sans-serif', .95] };
+  const LETRA = { cursiva: ['400 1px "Pinyon Script","Snell Roundhand","Segoe Script",cursive', 1.28], clasica: ['400 1px Marcellus,Didot,Georgia,serif', 1], bloque: ['600 1px Figtree,system-ui,sans-serif', .95] };
   const listas = () => Promise.all(Object.values(LETRA).map(([f]) => document.fonts.load(f.replace('1px', '40px'), 'AB').catch(() => {})));
 
   // Borda un texto: cada letra se llena de puntadas inclinadas, con su brillo y la sombra que hace el hilo sobre la tela.

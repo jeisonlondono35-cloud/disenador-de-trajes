@@ -108,7 +108,7 @@ const Cabello3D = (() => {
       const a = g.p[0], f = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], j0 = g.e.junta, des = (r() - .5) * .5, corta = (.2 + .8 * fina) * (.16 + .84 * suave(.5, 1, tupe)) * (orilla < 1 ? .55 + .45 * Math.max(0, orilla) : .8 + r() * .25), n = g.p.length - 1, pts = [];
       for (let j = 0; j <= n; j++) { const t = j / n * corta, u = t * n, i0 = Math.min(n - 1, u | 0), w = u - i0, A = g.p[i0], B = g.p[i0 + 1], ab = 1 - j0 * t, e = t * des; pts.push([A[0] + (B[0] - A[0]) * w + f[0] * ab + e * f[2] * .6, A[1] + (B[1] - A[1]) * w + f[1] * ab + e * .5, A[2] + (B[2] - A[2]) * w + f[2] * ab - e * f[0] * .6]); }
       let hondo = 1; if (deFoto) { const w = Math.pow(r(), .6) * fina * suave(.4, 1, tupe); hondo = .4 + .75 * w; const q = capa(p, w), h = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; for (const c of pts) for (let x = 0; x < 3; x++) c[x] += h[x]; }
-      mecha(pts, null, ancho * (.36 + .64 * fina), .42, hondo);
+      const fl = lado < 50 && CORTOS.includes(tipo) ? 1 - suave(-.2, 1.1, orilla) : 0; if (r() < fl * .62) continue; mecha(pts, null, ancho * (.36 + .64 * fina) * (1 - .55 * fl), .42, hondo); // el nacimiento del pelo es fino y disparejo
     }
     const e0 = E({ r, alto: 1, frente: 0, s: 1, x: 0 });
     if (e0.mono) { const c = [cx, cy + 1.5, cz - 13.2]; for (let i = 0; i < 1500; i++) { const ax = uni([r() - .5, r() - .5, (r() - .5) * .6]), b = uni(cruz(ax, [.3, 1, .2])), d = cruz(ax, b), R = 3.3 + r() * .5, f = r() * 6.28, pts = []; for (let j = 0; j < 8; j++) { const w = f + j * .32; pts.push([0, 1, 2].map((x) => c[x] + (b[x] * Math.cos(w) + d[x] * Math.sin(w)) * R * (x === 2 ? .85 : 1))); } const m = pts[4]; mecha(pts, uni([m[0] - c[0], m[1] - c[1], m[2] - c[2]]), .09, .8); } }

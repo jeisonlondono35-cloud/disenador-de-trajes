@@ -1,4 +1,4 @@
-# Diseñador de trajes
+# INZALO, diseña tu traje
 
 Abre `index.html` en el navegador (necesita internet para la vista 3D y el análisis de la foto).
 
@@ -8,20 +8,20 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 - `js/rostro.js`: recorta la cabeza de la foto (pelo, cara y barba) y la moldea en 3D y en el dibujo, dentro del navegador.
 - `js/boceto3d.js`: vista Boceto. Convierte el modelo 3D en un figurín a lápiz y acuarela (papel, aguada, trama y líneas están en `DIBUJO`).
 - `js/detalles.js`: iniciales, frase del forro, bolsillos, ojal, costuras, ruedo y gafas. Las opciones están al principio.
-- `js/aire3d.js`: desenfoque de cámara, movimiento de los lugares, reflejo en el piso y telón del estudio.
+- `js/salones3d.js`: los lugares (arcos, molduras, listones, ventanal, estuco). Se dibujan en la tarjeta gráfica, sin fotos. Colores, piso y luz de cada uno están en `TIPO`.
+- `js/aire3d.js`: reflejo en el piso, pétalos y telón del estudio.
+- `js/partes.js`: cada pedazo del traje que se puede tocar (`PARTES`): nombre, acercamiento, punto sobre el cuerpo y lado del letrero. Sus opciones están en `PEDAZO`, en `js/app.js`.
 - `js/figura.js`: dibujos pequeños de las tarjetas. También reemplaza al boceto si el equipo no puede abrir el 3D.
 - `js/cabeza3d.js`: ajusta la cabeza 3D a la foto de frente y, si hay, a las de los lados (dos de medio giro y dos de perfil). De los perfiles completos lee la línea de frente, nariz, boca y mentón. `TOPE` y `TOPE_LINEA` son el desajuste máximo (cm) para aceptar una foto de lado; si pasa, se deja por fuera.
 - Fondos, contexturas, poses y caras del modelo: nombres en `js/catalogo.js` (`hora`, `fondo`, `FONDO_OCASION`, `CONTEXTURAS`, `pose`, `rostro`).
 
 - Las poses apartan los brazos según las medidas (`sumarPose` en `js/vista3d.js`). `LEJOS` en `js/cabeza3d.js` es la distancia en cm a la que se toma la foto de frente: sirve para quitar la deformación de selfie.
-- `js/lugares3d.js` tiene la forma de cada lugar: paredes, muebles de pie, ventanas y dónde se para la persona.
+- `planchar` y `pechoLiso`, en `js/vista3d.js`, dan la caída del pantalón y suben su pretina hasta la correa.
 
 ## Archivos de `modelos/` y sus licencias
 
 - `caballero.js`, `dama.js`, `h2.js`, `h3.js`, `h5.js`, `h11.js`, `poses.js`: Microsoft Rocketbox, licencia MIT (`LICENCIA.txt`).
 - `cabeza.js`: Google GNM Head 3.0, licencia Apache 2.0 (`LICENCIA-CABEZA.txt`).
-- `fondo-*.js`: panoramas de Poly Haven (polyhaven.com), dominio público CC0. De noche se usan `jardin`, `ciudad`, `malecon` y `plaza`; el salón, la capilla y el lounge son los mismos de día oscurecidos por la app (tabla `NOCHE` en `js/vista3d.js`).
-- `chico-*.js`: los mismos panoramas a 4K, para celulares y equipos con gráficos integrados. Si cambia un `fondo-`, hay que volver a crear su `chico-`.
 - `tela-*.js`: telas escaneadas de Poly Haven, dominio público CC0. Cuánto se nota cada tejido se ajusta en `TEJIDO`, en `js/vista3d.js`.
 
 ## Telas propias, caras de clientes y más modelos
@@ -41,7 +41,7 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 
 ## Recorrido guiado, sugerencias y catálogo de la empresa
 
-- **Pasos**: persona, ocasión, traje, tela, interior, botones, camisa, zapatos, detalles y pedido (`TABS` en `js/app.js`).
+- **Pestañas**: El traje, Persona, Ocasión y Pedido (`TABS` en `js/app.js`), más Guardados y Mi sastrería. Cambiar la ocasión cambia el lugar y las sugerencias, pero no toca el traje hecho.
 - **Trajes sugeridos** (`js/sugerencias.js`): `TIPOS` son los trajes, `COLORES` el color por tono de piel y gusto, y `CUERPO` lo que le va a cada contextura. Si la empresa tiene una tela de color parecido, la propone primero. `metros` calcula la tela; es una guía.
 - **Mi sastrería** (`js/botones.js` y `js/telas.js`): telas, botones, precios y datos de la empresa. Se guardan en el navegador (`disenador-telas-v1`, `disenador-taller-v1`) y se pueden pasar a otro equipo con "Guardar catálogo" y "Abrir catálogo".
 - **Personas** (`modelos/persona-p1.js` a `persona-p12.js`): caras hechas con inteligencia artificial, de SFHQ-T2I (David Beniaguev, licencia MIT). No son personas reales. Nombres en `CAT.persona`, en `js/catalogo.js`.
@@ -58,8 +58,8 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 
 - Está en GitHub Pages: https://jeisonlondono35-cloud.github.io/disenador-de-trajes/ (repositorio `disenador-de-trajes`, rama `main`). Al subir un cambio a `main`, el sitio se actualiza en uno o dos minutos.
 
-## La exposición (lo primero que se ve)
+## Las diapositivas (lo primero que se ve)
 
-- Los trajes de la entrada están en `EXPO`, al final de `js/catalogo.js`: nombre, frase y con qué piezas, tela, pantalón y botones empieza.
-- Cada uno tiene su foto en `img/traje-<clave>.webp`, sacada del mismo modelo 3D. Si cambias cómo es un traje, hay que volver a sacar su foto.
-- Al elegir uno se configura paso a paso: piezas, saco, pantalón, botones, tela, camisa, zapatos, interior, detalles, persona, ocasión y pedido. El orden está en `TABS`, en `js/app.js`.
+- Explican tipos de traje, piezas, chalecos, pantalones, solapas, botones, cuello y zapatos. Los trajes están en `EXPO` y los demás capítulos en `DIAPOS`, al final de `js/catalogo.js`.
+- Cada opción tiene su foto en `img/<capítulo>-<clave>.webp`, sacada del mismo modelo 3D; `img/minis.webp` junta las miniaturas. Si cambias cómo es una prenda, hay que volver a sacar su foto.
+- Los colores de la marca están al principio de `css/estilos.css`. El emblema de `index.html` se redibujó a partir de una imagen: conviene cambiarlo por el archivo original del logo.

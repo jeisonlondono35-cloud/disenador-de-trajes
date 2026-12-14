@@ -66,6 +66,6 @@ const Sugerir = (() => {
   const describe = (d) => { const p = persona(d); return [p.alto ? 'estatura alta' : p.bajo ? 'estatura baja' : 'estatura media', p.robusto ? 'contextura robusta' : p.atletico ? 'hombros anchos' : p.delgado ? 'contextura delgada' : 'contextura media', `piel ${{ clara: 'clara', media: 'trigueña', oscura: 'oscura' }[p.piel]}`].join(', '); };
   // tela que se necesita, en metros (ancho de 1,50 m). Es una guía: el sastre decide.
   const metros = (d) => { let m = d.pieza === '3' ? 3.8 : 3.2; if (d.estatura > 185) m += .3; if (d.pecho > 114 || d.cintura > 108) m += .4; if (d.botones === '6') m += .2; if (['pinzas', 'amplio'].includes(d.pantalon)) m += .2; if (!d.propia && ['ventana', 'gales', 'raya'].includes(d.patron)) m += .3; return Math.round(m * 10) / 10; };
-  const nBotones = (d) => ({ frente: +d.botones, manga: 8, chaleco: d.pieza === '3' ? d.chaleco === 'cruzado' ? 6 : 5 : 0 });
+  const nBotones = (d) => ({ frente: +d.botones, manga: 8, chaleco: d.pieza === '3' ? ({ cruzado: 6, escotado: 3 }[d.chaleco] || 5) : 0 });
   return { CLIMA, GUSTO, TIPOS, lista, favorecen, describe, metros, nBotones };
 })();

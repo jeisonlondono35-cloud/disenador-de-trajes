@@ -16,7 +16,7 @@ const CAT = {
   solapa: [['muesca', 'De muesca'], ['pico', 'De pico'], ['chal', 'Chal']],
   raso: [['no', 'Misma tela'], ['si', 'Raso de seda']],
   botones: [['1', 'Un botón'], ['2', 'Dos botones'], ['3', 'Tres botones'], ['6', 'Cruzado']],
-  chaleco: [['recto', 'Recto'], ['cruzado', 'Cruzado']],
+  chaleco: [['recto', 'Recto'], ['solapa', 'Con solapa'], ['cruzado', 'Cruzado'], ['escotado', 'Escotado']],
   colorChaleco: [['igual', 'Igual al traje'], ['#8b8f96', 'Gris perla'], ['#d8cbb5', 'Arena'], ['#17171a', 'Negro'], ['#f1eee6', 'Marfil'], ['#5a1a2a', 'Vino'], ['#7f9dbd', 'Azul cielo']],
   forro: [['#7d1f35', 'Vino'], ['#2f4f86', 'Azul real'], ['#c9b48a', 'Champaña'], ['#17171a', 'Negro'], ['#7a5aa0', 'Lila'], ['#2f7d6b', 'Esmeralda']],
   camisa: [['#ffffff', 'Blanca'], ['#cfe0f2', 'Azul claro'], ['#f3d9dc', 'Rosa claro'], ['#efe6d2', 'Marfil'], ['#1b1b1e', 'Negra'], ['#d9d4e8', 'Lavanda']],
@@ -48,7 +48,7 @@ const CAT = {
     ['m1', 'Modelo 6'], ['m2', 'Modelo 7'], ['m3', 'Modelo 8'], ['m4', 'Modelo 9'], ['m5', 'Modelo 10'], ['m6', 'Modelo 11'], ['m7', 'Modelo 12']],
   pose: [['natural', 'Natural'], ['boton', 'Mano en el botón'], ['cruzados', 'Brazos cruzados'], ['frente', 'Manos al frente'], ['atras', 'Manos atrás'], ['caminando', 'Caminando']],
   hora: [['dia', 'Día'], ['noche', 'Noche']],
-  fondo: [['ocasion', 'Según la ocasión', 'Cambia con el evento'], ['sastreria', 'Sastrería', 'Salón clásico, luz cálida'], ['estudio', 'Estudio', 'Fondo liso de color'], ['salon', 'Salón de gala', ''], ['palacio', 'Recibidor', ''], ['capilla', 'Capilla de boda', ''], ['terraza', 'Terraza en la ciudad', ''], ['mar', 'Balcón al mar', '']],
+  fondo: [['ocasion', 'Según la ocasión', 'Cambia con el evento'], ['sastreria', 'Sala INZALO', 'Listones azules'], ['salon', 'Salón azul', 'Molduras y piso oscuro'], ['palacio', 'Salón claro', 'Molduras y madera'], ['capilla', 'Salón de arcos', 'Marfil, luz cálida'], ['lounge', 'Salón de madera', 'Nogal y luz ámbar'], ['terraza', 'Ventanal', 'Vista a la ciudad'], ['mar', 'Patio al sol', 'Estuco y sombra de palma'], ['iglesia', 'Sobrio', 'Gris, luz de ventana'], ['estudio', 'Estudio', 'Fondo liso de color']],
   colorFondo: [['#b4c2d2', 'Azul gris'], ['#e9e7e2', 'Blanco cálido'], ['#8d949e', 'Gris'], ['#2a3039', 'Grafito'], ['#14233f', 'Azul noche'], ['#4a1620', 'Vino'], ['#c9b79c', 'Arena']]
 };
 // tono y pelo con que empieza cada cara
@@ -65,7 +65,7 @@ const RASGOS = {
   m1: { nariz: .12, cara: .03, labios: .12 }, m2: { nariz: .22, labios: .24, pomulo: .04, cara: .03 }, m3: { nariz: .1, labios: .14, quijada: -.04, menton: .2 }, m4: { nariz: .3, labios: .42, quijada: .05, puente: -.1 }, m5: { nariz: .34, labios: .5, pomulo: .05, quijada: -.03, puente: -.12 }, m6: { nariz: .16, cara: .04, quijada: .06 }, m7: { nariz: .12, labios: .2, quijada: -.05, pomulo: .03, puente: .12, ojo: -.14 }
 };
 // qué panorama usa cada ocasión
-const FONDO_OCASION = { boda: 'capilla', invitado: 'palacio', negocios: 'terraza', gala: 'salon', coctel: 'lounge', graduacion: 'palacio', verano: 'mar', luto: 'iglesia' };
+const FONDO_OCASION = { boda: 'capilla', invitado: 'palacio', negocios: 'terraza', gala: 'salon', coctel: 'lounge', graduacion: 'sastreria', verano: 'mar', luto: 'iglesia' };
 // contexturas de un clic: medidas del cuerpo en centímetros (la estatura no cambia, salvo en alto y bajo)
 const CONTEXTURAS = [
   ['Delgado', { hombros: 43, pecho: 90, cintura: 74, cadera: 90, barriga: 0 }], ['Medio', { hombros: 46, pecho: 100, cintura: 86, cadera: 100, barriga: 0 }],
@@ -134,16 +134,53 @@ function consejos(d) {
   return r;
 }
 
-// EXPOSICIÓN: los trajes que se ven al abrir la app. Cada uno tiene su foto en img/traje-<clave>.webp; si cambias cómo se ve uno, hay que volver a sacar su foto.
+// DIAPOSITIVAS: los trajes del primer capítulo. Cada uno tiene su foto en img/traje-<clave>.webp; si cambias cómo se ve uno, hay que volver a sacar su foto.
 const EXPO = [
-  { id: 'ceremonia', n: 'Tres piezas de ceremonia', q: 'Con chaleco y solapa de pico. Elegante aun sin el saco.', l: look({ pieza: '3', estilo: 'italiano', tela: '#1f2d4d', solapa: 'pico', botones: '1', boton: 'cuerno', colorCorbata: '#9aa0a8', flor: '#ffffff', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'natural' },
-  { id: 'clasico', n: 'Dos piezas clásico', q: 'El que sirve para casi todo, con pantalón recto.', l: look({ pieza: '2', estilo: 'clasico', pantalon: 'recto', tela: '#3d4046', solapa: 'muesca', botones: '2', boton: 'cuernoN', camisa: '#cfe0f2', colorCorbata: '#1f2d4d', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'boton' },
-  { id: 'esmoquin', n: 'Esmoquin', q: 'Solapa chal de raso y moño, para la noche.', l: look({ pieza: '2', estilo: 'italiano', tela: '#17171a', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'oxford', acabado: 'charol', colorZapato: '#17161a' }), pose: 'frente' },
-  { id: 'cruzado', n: 'Saco cruzado', q: 'Seis botones y solapa de pico. Se lleva cerrado.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'pinzas', tela: '#2c4436', solapa: 'pico', botones: '6', boton: 'cuerno', colorCorbata: '#c3a25a', zapato: 'monk', colorZapato: '#3b2418' }), pose: 'natural' },
-  { id: 'raya', n: 'Raya diplomática', q: 'Raya fina vertical, para negocios.', l: look({ pieza: '2', estilo: 'clasico', tela: '#1f2d4d', patron: 'raya', material: 'lana150', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#5a1a2a', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'cruzados' },
-  { id: 'real', n: 'Tres piezas azul real', q: 'Corte moderno. Aquí sin el saco, para ver el chaleco.', l: look({ pieza: '3', estilo: 'moderno', pantalon: 'entubado', tela: '#2f4f86', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#9aa0a8', zapato: 'brogue', colorZapato: '#8a5230' }), pose: 'caminando' },
-  { id: 'terciopelo', n: 'Saco de terciopelo', q: 'Vino con solapa negra de raso, para una gala.', l: look({ pieza: '2', estilo: 'italiano', tela: '#5a1a2a', colorPantalon: '#17171a', material: 'terciopelo', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'mocasin', acabado: 'charol', colorZapato: '#17161a' }), pose: 'boton' },
-  { id: 'lino', n: 'Lino relajado', q: 'Fresco y sin corbata, para tierra caliente.', l: look({ pieza: '2', estilo: 'holgado', pantalon: 'amplio', tela: '#d8cbb5', material: 'lino', solapa: 'muesca', botones: '2', boton: 'corozo', cuello: 'nada', panuelo: '#6b8fb5', zapato: 'mocasin', acabado: 'gamuza', colorZapato: '#b08b62' }), pose: 'atras' },
-  { id: 'gris', n: 'Italiano gris perla', q: 'Hombro suave y cintura marcada.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'entubado', tela: '#8b8f96', solapa: 'muesca', botones: '2', boton: 'cuernoN', colorCorbata: '#1f2d4d', zapato: 'derby', colorZapato: '#3b2418' }), pose: 'natural' },
-  { id: 'combinado', n: 'Saco y pantalón distintos', q: 'Saco a cuadros con pantalón camel y cuello abierto.', l: look({ pieza: '2', estilo: 'moderno', pantalon: 'recto', tela: '#2f4f86', patron: 'ventana', colorPantalon: '#b08b62', solapa: 'muesca', botones: '2', boton: 'cuernoM', cuello: 'nada', zapato: 'chelsea', colorZapato: '#3b2418' }), pose: 'natural' }
+  { id: 'ceremonia', n: 'Tres piezas de ceremonia', q: 'Con chaleco y solapa de pico. Elegante aun sin el saco.', para: 'La boda propia o ser padrino.', mira: 'El chaleco del mismo paño y la solapa que apunta al hombro.', l: look({ pieza: '3', estilo: 'italiano', tela: '#1f2d4d', solapa: 'pico', botones: '1', boton: 'cuerno', colorCorbata: '#9aa0a8', flor: '#ffffff', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'natural' },
+  { id: 'clasico', n: 'Dos piezas clásico', q: 'El que sirve para casi todo, con pantalón recto.', para: 'Oficina, entrevistas, casi cualquier evento.', mira: 'Dos botones: solo se abrocha el de arriba.', l: look({ pieza: '2', estilo: 'clasico', pantalon: 'recto', tela: '#3d4046', solapa: 'muesca', botones: '2', boton: 'cuernoN', camisa: '#cfe0f2', colorCorbata: '#1f2d4d', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'boton' },
+  { id: 'esmoquin', n: 'Esmoquin', q: 'Solapa chal de raso y moño, para la noche.', para: 'Galas y bodas de noche.', mira: 'La solapa brillante de raso, sin cortes.', l: look({ pieza: '2', estilo: 'italiano', tela: '#17171a', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'oxford', acabado: 'charol', colorZapato: '#17161a' }), pose: 'frente' },
+  { id: 'cruzado', n: 'Saco cruzado', q: 'Seis botones y solapa de pico. Se lleva cerrado.', para: 'Quien quiere presencia sin usar chaleco.', mira: 'Las dos filas de botones y el frente que se monta.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'pinzas', tela: '#2c4436', solapa: 'pico', botones: '6', boton: 'cuerno', colorCorbata: '#c3a25a', zapato: 'monk', colorZapato: '#3b2418' }), pose: 'natural' },
+  { id: 'raya', n: 'Raya diplomática', q: 'Raya fina vertical, para negocios.', para: 'Reuniones y cargos de dirección.', mira: 'La raya alarga la figura.', l: look({ pieza: '2', estilo: 'clasico', tela: '#1f2d4d', patron: 'raya', material: 'lana150', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#5a1a2a', zapato: 'oxford', colorZapato: '#17161a' }), pose: 'cruzados' },
+  { id: 'real', n: 'Tres piezas azul real', q: 'Corte moderno. Aquí sin el saco, para ver el chaleco.', para: 'Grados y bodas de día.', mira: 'Sin el saco sigue viéndose completo.', l: look({ pieza: '3', estilo: 'moderno', pantalon: 'entubado', tela: '#2f4f86', solapa: 'muesca', botones: '2', boton: 'cuerno', colorCorbata: '#9aa0a8', zapato: 'brogue', colorZapato: '#8a5230' }), pose: 'caminando' },
+  { id: 'terciopelo', n: 'Saco de terciopelo', q: 'Vino con solapa negra de raso, para una gala.', para: 'Cenas de gala y fin de año.', mira: 'El contraste del terciopelo con el raso negro.', l: look({ pieza: '2', estilo: 'italiano', tela: '#5a1a2a', colorPantalon: '#17171a', material: 'terciopelo', solapa: 'chal', raso: 'si', botones: '1', boton: 'forrado', cuello: 'mono', colorCorbata: '#17171a', zapato: 'mocasin', acabado: 'charol', colorZapato: '#17161a' }), pose: 'boton' },
+  { id: 'lino', n: 'Lino relajado', q: 'Fresco y sin corbata, para tierra caliente.', para: 'Bodas en la playa y clima cálido.', mira: 'El lino se arruga un poco: es parte de su gracia.', l: look({ pieza: '2', estilo: 'holgado', pantalon: 'amplio', tela: '#d8cbb5', material: 'lino', solapa: 'muesca', botones: '2', boton: 'corozo', cuello: 'nada', panuelo: '#6b8fb5', zapato: 'mocasin', acabado: 'gamuza', colorZapato: '#b08b62' }), pose: 'atras' },
+  { id: 'gris', n: 'Italiano gris perla', q: 'Corte italiano en un gris claro que combina con todo.', para: 'Invitado a boda y oficina.', mira: 'Hombro suave y cintura marcada.', l: look({ pieza: '2', estilo: 'italiano', pantalon: 'entubado', tela: '#8b8f96', solapa: 'muesca', botones: '2', boton: 'cuernoN', colorCorbata: '#1f2d4d', zapato: 'derby', colorZapato: '#3b2418' }), pose: 'natural' },
+  { id: 'combinado', n: 'Saco y pantalón distintos', q: 'Saco a cuadros con pantalón camel y cuello abierto.', para: 'Cóctel, viernes y salidas.', mira: 'Las dos telas se ven distintas a propósito.', l: look({ pieza: '2', estilo: 'moderno', pantalon: 'recto', tela: '#2f4f86', patron: 'ventana', colorPantalon: '#b08b62', solapa: 'muesca', botones: '2', boton: 'cuernoM', cuello: 'nada', zapato: 'chelsea', colorZapato: '#3b2418' }), pose: 'natural' }
+];
+
+// Los demás capítulos, en orden. k = qué cambia en el diseño; v = valor (debe existir en CAT); la foto es img/<k>-<v>.webp.
+const DIAPOS = [
+  { k: 'pieza', n: 'Piezas', t: '¿Dos o tres piezas?', ops: [
+    { v: '2', n: 'Dos piezas', q: 'Saco y pantalón. Es más liviano y sirve para todos los días.', para: 'Oficina, clima cálido y eventos informales.', mira: 'Con el saco abierto se ve la camisa.' },
+    { v: '3', n: 'Tres piezas', q: 'Saco, pantalón y chaleco. Es más formal y abriga más.', para: 'Bodas, grados y tierra fría.', mira: 'Al quitarse el saco, el traje sigue completo.' }] },
+  { k: 'chaleco', n: 'Chaleco', t: 'Tipos de chaleco', ops: [
+    { v: 'recto', n: 'Chaleco recto', q: 'Una fila de botones y escote en V. El más usado.', para: 'Cualquier ocasión.', mira: 'El último botón se deja suelto.' },
+    { v: 'solapa', n: 'Chaleco con solapa', q: 'Lleva su propia solapa pequeña, como un saco en miniatura.', para: 'Quien piensa quitarse el saco.', mira: 'La solapa enmarca la corbata.' },
+    { v: 'cruzado', n: 'Chaleco cruzado', q: 'Dos filas de botones y el frente montado.', para: 'Novios y ceremonias de día.', mira: 'Marca más la cintura.' },
+    { v: 'escotado', n: 'Chaleco escotado', q: 'Escote profundo y tres botones. Deja ver casi toda la camisa.', para: 'Esmoquin y etiqueta.', mira: 'Luce más con moño.' }] },
+  { k: 'pantalon', n: 'Pantalón', t: 'Tipos de pantalón', ops: [
+    { v: 'recto', n: 'Pantalón recto', q: 'El mismo ancho desde la rodilla hasta abajo.', para: 'Todas las contexturas.', mira: 'Cae limpio sobre el zapato.' },
+    { v: 'entubado', n: 'Pantalón entallado', q: 'Sigue la pierna y se angosta en el tobillo.', para: 'Cuerpos delgados y sacos de corte moderno.', mira: 'Se ve el zapato completo.' },
+    { v: 'pinzas', n: 'Pantalón con pinzas', q: 'Dos pliegues en la cintura dan espacio en el muslo y abajo se angosta.', para: 'Quien pasa horas sentado o tiene pierna gruesa.', mira: 'Los pliegues que bajan desde la cintura.' },
+    { v: 'amplio', n: 'Pantalón amplio', q: 'Pierna ancha y suelta de arriba abajo.', para: 'Lino, clima cálido y un estilo relajado.', mira: 'El movimiento de la tela al caminar.' }] },
+  { k: 'solapa', n: 'Solapa', t: 'Tipos de solapa', ops: [
+    { v: 'muesca', n: 'Solapa de muesca', q: 'Tiene un corte en V donde se une con el cuello.', para: 'Oficina y uso diario.', mira: 'Es la más discreta.' },
+    { v: 'pico', n: 'Solapa de pico', q: 'Las puntas suben hacia los hombros.', para: 'Bodas, sacos cruzados y ceremonias.', mira: 'Hace ver el pecho más ancho.' },
+    { v: 'chal', n: 'Solapa chal', q: 'Una sola curva, sin cortes.', para: 'Esmoquin y fiestas de noche.', mira: 'Suele ir en raso.' }] },
+  { k: 'botones', n: 'Botones', t: 'Botones del saco', ops: [
+    { v: '1', n: 'Un botón', q: 'Escote largo que alarga la figura.', para: 'Esmoquin y trajes de novio.', mira: 'Deja ver más camisa y corbata.' },
+    { v: '2', n: 'Dos botones', q: 'El equilibrio entre formal y cómodo.', para: 'El primer traje.', mira: 'Se abrocha solo el de arriba.' },
+    { v: '3', n: 'Tres botones', q: 'Cierra más arriba, a la manera tradicional.', para: 'Personas altas y clima frío.', mira: 'Se abrochan los dos primeros.' },
+    { v: '6', n: 'Cruzado', q: 'Seis botones en dos filas.', para: 'Quien quiere presencia.', mira: 'Se lleva siempre cerrado.' }] },
+  { k: 'cuello', n: 'Cuello', t: 'Corbata, moño o nada', ops: [
+    { v: 'corbata', n: 'Corbata', q: 'La opción formal de siempre.', para: 'Oficina, bodas y grados.', mira: 'La punta llega a la hebilla.' },
+    { v: 'mono', n: 'Moño', q: 'Pequeño y de mucha etiqueta.', para: 'Esmoquin y galas.', mira: 'No pasa del ancho del cuello.' },
+    { v: 'nada', n: 'Cuello abierto', q: 'Sin corbata y con el primer botón suelto.', para: 'Cóctel, playa y clima cálido.', mira: 'El cuello de la camisa debe quedar firme.' }] },
+  { k: 'zapato', n: 'Zapatos', t: 'Tipos de zapato', ops: [
+    { v: 'oxford', n: 'Oxford', q: 'Cordones cerrados y línea limpia. El más formal.', para: 'Bodas, galas y negocios.', mira: 'La costura recta de la punta.' },
+    { v: 'derby', n: 'Derby', q: 'Los cordones van sobre dos piezas abiertas, más cómodo.', para: 'Oficina y empeine alto.', mira: 'Las aletas sueltas a los lados.' },
+    { v: 'brogue', n: 'Brogue', q: 'Cuero con perforaciones de adorno.', para: 'Trajes de paño y de día.', mira: 'El dibujo de agujeros en la punta.' },
+    { v: 'monk', n: 'Doble hebilla', q: 'Cierra con dos correas en vez de cordones.', para: 'Dar carácter a un traje sencillo.', mira: 'Las hebillas de metal.' },
+    { v: 'mocasin', n: 'Mocasín', q: 'Sin cordones, se calza de una vez.', para: 'Lino, verano y cóctel.', mira: 'La banda sobre el empeine.' },
+    { v: 'chelsea', n: 'Botín Chelsea', q: 'Caña corta con elástico a los lados.', para: 'Noche y pantalón entallado.', mira: 'No lleva cordones ni cierre.' }] }
 ];
