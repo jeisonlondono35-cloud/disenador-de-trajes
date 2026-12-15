@@ -131,7 +131,7 @@ const Cabello3D = (() => {
         const jx = (r() - .5) * .1, jy = (r() - .5) * .12; fx += jx; fy += jy; const big = fy > .6 && fy < .97 && fx < .46, perilla = fy < .55 && fx < .4, cerco = fx > .38 && fx < .5 && fy > .3 && fy < .8, lado = fy < .34 + 1.05 * Math.max(0, fx - .36) + (r() - .5) * .07;
         if (!({ bigote: big, candado: big || perilla || cerco, corta: big || lado || perilla, completa: big || lado || perilla, sombra: big || lado || perilla }[tipo])) continue;
       }
-      const men = Math.max(0, 1 - fy * 1.7), L = { sombra: .18, bigote: 1, candado: .6 + men * .7, corta: .55 + men * .5, completa: .75 + men * 1.25, foto: .3 + men * .7 }[tipo] * (.7 + r() * .6) * (.5 + densa * .5) * (r() < .12 ? 1.5 : 1), vx = (r() - .5) * .9, vy = (r() - .5) * .5, ri = r() * 6.28, rk = foto ? .22 + r() * .3 : .12;
+      const men = Math.max(0, 1 - fy * 1.7), L = { sombra: .18, bigote: 1, candado: .6 + men * .7, corta: .55 + men * .5, completa: .75 + men * 1.25, foto: .3 + men * .7 }[tipo] * (.7 + r() * .6) * (.5 + densa * .5) * (r() < .12 ? 1.5 : 1), vx = (r() - .5) * .9, vy = (r() - .5) * .5, ri = r() * 6.28, rk = foto ? .09 + r() * .13 : .1;
       const o = uni([p[0] * .9, (p[1] - y0 - 6) * .25, p[2] - P[234][2]]), s = Math.sign(p[0]) || 1, enBig = fy > .6 && fx < .5, pts = [p]; let z = p;
       for (let j = 1; j <= 4; j++) { const t = j / 4, d = uni([o[0] * .55 * (1 - t) + (enBig ? s * .7 : 0) + vx + Math.cos(ri + t * 5) * rk, o[1] * .3 - .55 - t * .5 + vy, o[2] * .6 * (1 - t * .6) + Math.sin(ri + t * 5) * rk]); z = [z[0] + d[0] * L / 4, z[1] + d[1] * L / 4, z[2] + d[2] * L / 4]; pts.push(z); }
       const g = .75 + r() * .6; salida.push({ p: pts, n: o, w: (foto ? .0095 : .0075) + r() * .006, giro: (r() - .5), raiz: .8, c: c.map((x) => x * g) });
@@ -139,7 +139,7 @@ const Cabello3D = (() => {
     // con foto, la barba sigue por la mandíbula hasta la patilla
     for (const { p, f, c } of lados || []) for (let i = 0; i < 10; i++) {
       const q = p.map((v, x) => v + (r() - .5) * (x === 1 ? .5 : .42)), o = uni([q[0], (q[1] - y0 - 6) * .25, q[2] - P[234][2] + 3]), baja = suave(.75, .2, Math.abs(q[0]) / w) * suave(y0 + 1.6, y0 - .2, q[1]), L = (.28 + .4 * f + .45 * baja) * (.45 + r() * .95) * suave(0, .5, f), vx = (r() - .5) * .8, ri = r() * 6.28; if (r() > f * suave(.05, .4, f)) continue;
-      const pts = [q]; let z = q; for (let j = 1; j <= 3; j++) { const t = j / 3, d = uni([o[0] * .4 * (1 - t) + vx + Math.cos(ri + t * 5) * .25, -.7, o[2] * .4 * (1 - t) + .15 + .35 * baja + Math.sin(ri + t * 5) * .25]); z = z.map((v, x) => v + d[x] * L / 3); pts.push(z); }
+      const pts = [q]; let z = q; for (let j = 1; j <= 3; j++) { const t = j / 3, d = uni([o[0] * .4 * (1 - t) + vx * .6 + Math.cos(ri + t * 4) * .1, -.75, o[2] * .4 * (1 - t) + .15 + .35 * baja + Math.sin(ri + t * 4) * .1]); z = z.map((v, x) => v + d[x] * L / 3); pts.push(z); }
       const g = .75 + r() * .6; salida.push({ p: pts, n: o, w: (.011 + r() * .007) * (.45 + .55 * suave(.1, .7, f)), giro: r() - .5, raiz: .8, c: c.map((x) => x * g) });
     }
     // cejas de los modelos: filas de pelitos entre el borde de arriba y el de abajo de la ceja

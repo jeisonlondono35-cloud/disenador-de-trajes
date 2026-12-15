@@ -54,7 +54,7 @@ const Rostro = (() => {
   // Enfoque suave: realza poros, cejas y pestañas sin tocar el fondo.
   function afinar(im, N, O, e) {
     const D = im.data, L = new Float32Array(N * N); for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11;
-    for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { if (O.r(x / e, y / e) > 1.05) continue; const i = y * N + x, b = (L[i - 2] + L[i + 2] + L[i - 2 * N] + L[i + 2 * N] + L[i - 1 - N] + L[i + 1 - N] + L[i - 1 + N] + L[i + 1 + N]) / 8, h = Math.max(-16, Math.min(16, (L[i] - b) * .3)), k = (L[i] + h) / Math.max(1, L[i]); for (let q = 0; q < 3; q++) D[i * 4 + q] *= k; }
+    for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { if (O.r(x / e, y / e) > 1.05) continue; const i = y * N + x, b = (L[i - 2] + L[i + 2] + L[i - 2 * N] + L[i + 2 * N] + L[i - 1 - N] + L[i + 1 - N] + L[i - 1 + N] + L[i + 1 + N]) / 8, h = Math.max(-9, Math.min(9, (L[i] - b) * .17)), k = (L[i] + h) / Math.max(1, L[i]); for (let q = 0; q < 3; q++) D[i * 4 + q] *= k; }
   }
   // Limpia las sombras de la foto y lleva el borde de la cara al tono del cuello, para que no se note la unión.
   async function tratar(foto, cara, tono) {
