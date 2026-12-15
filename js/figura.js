@@ -140,13 +140,15 @@ function figura(d, o = {}) {
 
   // chaleco
   if (d.pieza === '3') {
-    const cr = d.chaleco === 'cruzado', vy = d.chaleco === 'escotado' ? 318 : 272, bo = 398;
+    const cr = d.chaleco.startsWith('cruz'), vy = { escotado: 318, alto: 246 }[d.chaleco] || 272, bo = 398, rec = d.chBajo === 'recto', bol = d.chBolsillo || 'ribete';
     [-1, 1].forEach((s) => {
       const x = X(s), i = cr ? -18 : -2;
-      h += g(`M${x(27)} 172L${x(50)} 182C${x(C - 20)} 225 ${x(C - 10)} 250 ${x(C - 2)} 266L${x(W + 4)} 350L${x(W + 8)} ${bo - 6}L${x(cr ? 10 : 16)} ${bo + (cr ? 2 : 10)}L${x(i)} ${bo + (cr ? 2 : -8)}V${vy}L${x(17)} 200Z`, `url(#${u}v)`, lc)
-        + `<path d="M${x(W * .38)} 366L${x(W * .84)} 360" stroke="${lc}" stroke-width="4"/><path d="M${x(W * .34)} 300L${x(W * .4)} 360" stroke="${lc}" opacity=".5"/>`;
+      h += g(`M${x(27)} 172L${x(50)} 182C${x(C - 20)} 225 ${x(C - 10)} 250 ${x(C - 2)} 266L${x(W + 4)} 350L${x(W + 8)} ${bo - 6}L${x(cr ? 10 : 16)} ${bo + (rec ? -4 : cr ? 2 : 10)}L${x(i)} ${bo + (rec ? -4 : cr ? 2 : -8)}V${vy}L${x(17)} 200Z`, `url(#${u}v)`, lc)
+        + (bol === 'no' ? '' : bol === 'tapa' ? `<path d="M${x(W * .36)} 356L${x(W * .84)} 350V364L${x(W * .36)} 370Z" fill="none" stroke="${lc}" stroke-width="2"/>` : `<path d="M${x(W * .38)} 366L${x(W * .84)} 360" stroke="${lc}" stroke-width="4"/>`) + (bol === 'cuatro' || (bol === 'ribete' && s > 0) ? `<path d="M${x(W * .46)} 284L${x(W * .8)} 279" stroke="${lc}" stroke-width="3"/>` : '') + `<path d="M${x(W * .34)} 300L${x(W * .4)} 360" stroke="${lc}" opacity=".5"/>`;
     });
     if (d.chaleco === 'solapa') [-1, 1].forEach((s) => { const x = X(s); h += g(`M${x(27)} 180L${x(46)} 214L${x(38)} 222L${x(42)} 230L${x(-2)} 274L${x(17)} 208Z`, `url(#${u}v)`, lc); });
+    if (['pico', 'cruzado'].includes(d.chaleco)) [-1, 1].forEach((s) => { const x = X(s); h += g(`M${x(27)} 180L${x(41)} 212L${x(37)} 221L${x(54)} 214L${x(40)} 240L${x(-2)} 274L${x(17)} 208Z`, `url(#${u}v)`, lc); });
+    if (d.chaleco === 'chal') [-1, 1].forEach((s) => { const x = X(s); h += g(`M${x(27)} 180C${x(50)} 214 ${x(44)} 244 ${x(-2)} 276L${x(17)} 208Z`, `url(#${u}v)`, lc); });
     if (cr) for (let y = 290; y < 385; y += 32) h += boton(187, y, lc) + boton(213, y, lc);
     else for (let y = vy + 12; y < 390; y += 21) h += boton(200, y, lc, 2.6);
   }

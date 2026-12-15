@@ -20,7 +20,6 @@ const Rostro = (() => {
   }
 
   const aHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-  const PIEL = [9, 151, 107, 336, 50, 280, 101, 330, 117, 346, 118, 347, 36, 266];
   const OJO_D = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246], OJO_I = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466];
   const BOCA = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191];
   const paso = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -30,7 +29,8 @@ const Rostro = (() => {
     const N = im.width, D = im.data, e = N / 640, L = (c) => c[0] * .3 + c[1] * .59 + c[2] * .11;
     const zona = (x, y, r) => { const o = []; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const X = Math.round(x * e + i), Y = Math.round(y * e + j); if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const q = (Y * N + X) * 4; o.push([D[q], D[q + 1], D[q + 2]]); } return o; };
     const prom = (v) => [0, 1, 2].map((q) => v.reduce((s, c) => s + c[q], 0) / (v.length || 1));
-    const p = PIEL.flatMap((i) => zona(cara[i][0], cara[i][1], 8)).sort((a, b) => L(a) - L(b)), piel = prom(p.slice(p.length * .4 | 0, p.length * .8 | 0));
+    const med = (v) => v.map(L).sort((a, b) => a - b)[v.length >> 1] || 0, GR = [[9, 151, 107, 336], [50, 101, 117, 118, 36], [280, 330, 346, 347, 266]].map((is) => { const z = is.flatMap((i) => zona(cara[i][0], cara[i][1], 8)); return [z, med(z)]; }), tope = Math.max(...GR.map((g) => g[1])); // si media cara está en sombra, el tono sale del lado con luz
+    const p = GR.filter((g) => g[1] > tope * .8).flatMap((g) => g[0]).sort((a, b) => L(a) - L(b)), piel = prom(p.slice(p.length * .4 | 0, p.length * .8 | 0));
     const [f, b] = [cara[10], cara[152]], u = [f[0] - b[0], f[1] - b[1]];
     const cab = [.1, .15, .2].flatMap((k) => zona(f[0] + u[0] * k, f[1] + u[1] * k, 16)).sort((a, b) => L(a) - L(b)), pelo = prom(cab.slice(cab.length * .15 | 0, cab.length * .6 | 0));
     const ba = prom([199, 175, 152, 171, 396].flatMap((i) => zona(cara[i][0], cara[i][1], 7)));
@@ -49,38 +49,56 @@ const Rostro = (() => {
     if (abajo > .55 && oreja > .4) return 'largo'; if (oreja > .6) return arriba > .3 ? 'afro' : 'rizado'; if (arriba < .05) return 'calvo'; return arriba > .24 ? 'copete' : 'corto';
   }
 
+  const CEJA_D = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46], CEJA_I = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276], LABIO = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], FOSAS = [98, 97, 2, 326, 327];
+  // Enfoque suave: realza poros, cejas y pestañas sin tocar el fondo.
+  function afinar(im, N, O, e) {
+    const D = im.data, L = new Float32Array(N * N); for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11;
+    for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { if (O.r(x / e, y / e) > 1.05) continue; const i = y * N + x, b = (L[i - 2] + L[i + 2] + L[i - 2 * N] + L[i + 2 * N] + L[i - 1 - N] + L[i + 1 - N] + L[i - 1 + N] + L[i + 1 + N]) / 8, h = Math.max(-16, Math.min(16, (L[i] - b) * .3)), k = (L[i] + h) / Math.max(1, L[i]); for (let q = 0; q < 3; q++) D[i * 4 + q] *= k; }
+  }
   // Limpia las sombras de la foto y lleva el borde de la cara al tono del cuello, para que no se note la unión.
   async function tratar(foto, cara) {
-    const N = 640, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(foto, 0, 0, N, N);
-    const im = x.getImageData(0, 0, N, N), D = im.data, m = medirColores(im, cara), T = m.rgb, lt = T[0] * .3 + T[1] * .59 + T[2] * .11;
-    const ov = OVALO.map((i) => cara[i]), cx = ov.reduce((s, p) => s + p[0], 0) / ov.length, cy = ov.reduce((s, p) => s + p[1], 0) / ov.length;
-    // radio del óvalo en cada dirección
-    const R = new Float32Array(360), pts = ov.map((p) => [Math.atan2(p[1] - cy, p[0] - cx) * 180 / Math.PI + 180, Math.hypot(p[0] - cx, p[1] - cy)]).sort((a, b) => a[0] - b[0]);
-    for (let a = 0; a < 360; a++) { let i = pts.findIndex((p) => p[0] >= a); if (i < 0) i = 0; const q = pts[i], p = pts[(i + pts.length - 1) % pts.length], d = (q[0] - p[0] + 360) % 360 || 1, t = ((a - p[0] + 360) % 360) / d; R[a] = p[1] + (q[1] - p[1]) * t; }
-    const rad = (X, Y) => Math.hypot(X - cx, Y - cy) / R[Math.floor(Math.atan2(Y - cy, X - cx) * 180 / Math.PI + 180) % 360];
-    // La foto trae su propia luz pintada encima. Se separa en dos: la luz (suave, va cambiando despacio) y la piel (poros, arrugas, barba).
-    // La luz se empareja y la piel se deja intacta; la luz de verdad la pone después la escena.
-    const G = 64, k = N / G, luma = (j) => D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; let g = new Float32Array(G * G * 2); const yb = cara[61][1] * .6 + cara[2][1] * .4, xb0 = cara[46][0] - 6, xb1 = cara[276][0] + 6, yo = cara[50][1];
-    for (let Y = 0; Y < N; Y += 2) for (let X = 0; X < N; X += 2) { const j = (Y * N + X) * 4, l = luma(j); if (rad(X, Y) > 1.06 || l < lt * .14 || l > lt * 2.2) continue; const q = ((Y / k | 0) * G + (X / k | 0)) * 2, w = (X > xb0 && X < xb1 && Y < yo) || Y > yb ? paso(.34, .7, l / lt) : paso(.14, .42, l / lt); g[q] += l * w; g[q + 1] += w; }
-    for (let v = 0; v < 14; v++) { const h = new Float32Array(g.length); for (let Y = 0; Y < G; Y++) for (let X = 0; X < G; X++) for (let q = 0; q < 2; q++) { let s = 0; for (const [i, j, w] of [[0, 0, 4], [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1]]) { const a = X + i, b = Y + j; if (a >= 0 && b >= 0 && a < G && b < G) s += g[(b * G + a) * 2 + q] * w; } h[(Y * G + X) * 2 + q] = s / 8; } g = h; }
-    const rz = new Float32Array(G * G); for (let i = 0; i < G * G; i++) rz[i] = g[i * 2 + 1] > 1e-4 ? Math.max(.5, Math.min(2.4, lt / (g[i * 2] / g[i * 2 + 1]))) : 1;
-    const TN = T.map((v) => v / lt), el = (L, gr) => { const X = L.map((i) => cara[i][0]), Y = L.map((i) => cara[i][1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), a = (x1 - x0) / 2 * gr, b = Math.max((y1 - y0) / 2 * gr, a * .34); return (x, y) => paso(1.25, .85, Math.hypot((x - (x0 + x1) / 2) / a, (y - (y0 + y1) / 2) / b)); };
-    const boca = el([61, 291, 0, 17], 1.02), ojos = [el([33, 133, 159, 145], 1.05), el([362, 263, 386, 374], 1.05)];
-    const al = document.createElement('canvas'); al.width = al.height = N; const ax = al.getContext('2d'), ai = ax.createImageData(N, N);
+    const N = Math.max(640, Math.min(1280, foto.width)), e = N / 640, c = lz(N), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(foto, 0, 0, N, N);
+    const im = x.getImageData(0, 0, N, N), D = im.data, m = medirColores(im, cara), T = m.rgb, lt = T[0] * .3 + T[1] * .59 + T[2] * .11, O = ovalo(cara), st = 1 - T[2] / T[0];
+    // La foto trae su propia luz pintada encima. Se separa en dos: la luz (suave, cambia despacio y tiñe) y la piel (poros, arrugas, barba).
+    // La luz se quita del todo, color por color, y la piel queda intacta; la luz de verdad la pone después la escena.
+    const G = 160, k = 640 / G, fuera = lz(G), y = fuera.getContext('2d', { willReadFrequently: true }); y.scale(1 / k, 1 / k); y.fillStyle = y.strokeStyle = '#fff'; y.lineJoin = 'round';
+    for (const [P, g] of [[CEJA_D, 11], [CEJA_I, 11], [OJO_D, 13], [OJO_I, 13], [LABIO, 5], [FOSAS, 6]]) { y.lineWidth = g; y.beginPath(); P.forEach((i, j) => y[j ? 'lineTo' : 'moveTo'](cara[i][0], cara[i][1])); y.closePath(); y.fill(); y.stroke(); }
+    const F = y.getImageData(0, 0, G, G).data, yb = cara[61][1] * .55 + cara[2][1] * .45, w4 = new Float32Array(G * G * 4);
+    for (let Y = 0; Y < N; Y += 2) for (let X = 0; X < N; X += 2) {
+      const j = (Y * N + X) * 4, a = X / e, b = Y / e, i = (b / k | 0) * G + (a / k | 0); if (F[i * 4 + 3] > 90 || O.r(a, b) > 1.03) continue;
+      const l = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11, sat = 1 - D[j + 2] / Math.max(1, D[j]); // en la sombra la piel sigue teniendo color; la barba es gris
+      const piel = paso(.12, .3, l / lt) * paso(.75, 1.05, sat / st), w = b > yb ? Math.max(paso(.5, .8, l / lt), piel) : Math.max(paso(.3, .55, l / lt), piel); if (w < .02) continue;
+      for (let q = 0; q < 3; q++) w4[i * 4 + q] += D[j + q] * w; w4[i * 4 + 3] += w;
+    }
+    const difunde = (A, v) => { for (let n = 0; n < v; n++) for (const [p, u] of [[1, G], [G, 1]]) { const B = new Float32Array(A.length); for (let a = 0; a < G; a++) for (let b = 0; b < G; b++) { const i = (a * u + b * p) * 4, i0 = b ? i - p * 4 : i, i1 = b < G - 1 ? i + p * 4 : i; for (let q = 0; q < 4; q++) B[i + q] = (A[i0 + q] + A[i1 + q] + A[i + q] * 2) / 4; } A = B; } return A; };
+    const fino = difunde(w4, 10); await Tintas.turno(); const medio = difunde(fino, 50); await Tintas.turno(); const ancho = difunde(medio, 400); await Tintas.turno(); // donde no hay piel a la vista (cejas, barba) manda la luz de los alrededores
+    const gan = new Float32Array(G * G * 3); for (let i = 0; i < G * G; i++) { const a = i * 4, f = paso(.5, 4, fino[a + 3]), g = paso(.3, 2, medio[a + 3]); for (let q = 0; q < 3; q++) { const va = (A) => A[a + 3] > 1e-5 ? A[a + q] / A[a + 3] : T[q], z = va(fino) * f + (va(medio) * g + va(ancho) * (1 - g)) * (1 - f); gan[i * 3 + q] = Math.max(.45, Math.min(4, T[q] / Math.max(4, z))); } }
+    const el = (L, gr) => { const X = L.map((i) => cara[i][0]), Y = L.map((i) => cara[i][1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), a = (x1 - x0) / 2 * gr, b = Math.max((y1 - y0) / 2 * gr, a * .34); return (x, y) => paso(1.25, .85, Math.hypot((x - (x0 + x1) / 2) / a, (y - (y0 + y1) / 2) / b)); };
+    const LB = [T[0] * 1.07, T[1] * .89, T[2] * .92], ll = LB[0] * .3 + LB[1] * .59 + LB[2] * .11; LB.forEach((v, q) => { LB[q] = v / ll; }); // color natural de labio para ese tono de piel
+    const boca = el([61, 291, 0, 17], .95), ojos = [el([33, 133, 159, 145], 1.05), el([362, 263, 386, 374], 1.05)], al = lz(N), ax = al.getContext('2d'), ai = ax.createImageData(N, N);
     for (let Y = 0; Y < N; Y++) { if (!(Y & 7)) await Tintas.turno(); for (let X = 0; X < N; X++) {
-      const j = (Y * N + X) * 4, r = rad(X, Y); if (r > 1.3) continue;
-      const l0 = luma(j), gx = Math.max(0, Math.min(G - 1.001, X / k - .5)), gy = Math.max(0, Math.min(G - 1.001, Y / k - .5)), a = gx | 0, b = gy | 0, u = gx - a, v = gy - b;
-      const z = (rz[b * G + a] * (1 - u) + rz[b * G + a + 1] * u) * (1 - v) + (rz[(b + 1) * G + a] * (1 - u) + rz[(b + 1) * G + a + 1] * u) * v, ma = boca(X, Y), mo = Math.max(ojos[0](X, Y), ojos[1](X, Y));
-      let l = l0 * (1 + (z - 1) * (.68 + .32 * paso(.4, .8, r)) * (1 - .45 * mo)); if (l > lt * 1.12 && !(mo > .4)) l = lt * 1.12 + (l - lt * 1.12) * .45; // los brillos quemados bajan
-      const s = l / Math.max(1, l0), c = .56 - .24 * ma + .04 * mo + .3 * paso(.7, 1, r) * (1 - ma); // el color se acerca al tono de la piel, menos en labios y ojos
-      for (let q = 0; q < 3; q++) { const w = D[j + q] * s; D[j + q] = Math.max(0, Math.min(255, mo > 0 ? w + (l * (TN[q] * (1 - mo) + mo) - w) * c : w + (l * TN[q] - w) * c)); ai.data[j + q] = D[j + q]; }
-      let alfa = 1 - paso(.86, .985, r);
-      // la barba sale del óvalo: se conserva el pelo real que cuelga bajo el mentón
-      if (m.barba && Y > cy + .3 * R[90]) alfa = Math.max(alfa, (1 - paso(.5, .78, l0 / lt)) * (1 - paso(1.1, 1.2, r)));
+      const a = X / e, b = Y / e, r = O.r(a, b), j = (Y * N + X) * 4; if (r > 1.3) continue;
+      const gx = Math.max(0, Math.min(G - 1.001, a / k - .5)), gy = Math.max(0, Math.min(G - 1.001, b / k - .5)), u0 = gx | 0, v0 = gy | 0, u = gx - u0, v = gy - v0, i = (v0 * G + u0) * 3, l0 = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11;
+      const ma = boca(a, b), mo = Math.max(ojos[0](a, b), ojos[1](a, b)), f = .94 * (1 - .4 * mo) * (1 - .2 * ma), gr = gan[i] * .3 + gan[i + 1] * .59 + gan[i + 2] * .11, osc = paso(.55, .2, l0 / lt), sa = paso(.7, 1, (1 - D[j + 2] / Math.max(1, D[j])) / st); let l = 0; const z = [0, 0, 0];
+      for (let q = 0; q < 3; q++) { const g = (gan[i + q] * (1 - u) + gan[i + 3 + q] * u) * (1 - v) + (gan[i + G * 3 + q] * (1 - u) + gan[i + G * 3 + 3 + q] * u) * v, h = g + (Math.min(gr, 1.7) - g) * Math.max(mo, osc * .8); z[q] = D[j + q] * (1 + (h - 1) * f); }
+      l = z[0] * .3 + z[1] * .59 + z[2] * .11; const tope = lt * 1.1; let s = l > tope && mo < .4 ? (tope + (l - tope) * .35) / l : l < lt * .95 ? 1 + (Math.pow(lt * .95 / Math.max(1, l), .42) - 1) * sa * (1 - mo) * (1 - ma) * paso(.2, .5, l / lt) : 1; l *= s; // bajan los brillos quemados y los restos de sombra
+      const cr = (.74 - .1 * ma + .18 * paso(1.25, 2, gr)) * (1 - mo); for (let q = 0; q < 3; q++) { const w = z[q] * s, m1 = l * T[q] / lt, m2 = l * LB[q], me = m1 + (m2 - m1) * ma; D[j + q] = ai.data[j + q] = Math.max(0, Math.min(255, w + (me - w) * cr + (l - w) * .4 * mo)); } // el color se acerca un poco al de la piel
+      let alfa = 1 - paso(.86, .985, r); if (m.barba && b > O.cy + .3 * O.R[270]) alfa = Math.max(alfa, (1 - paso(.5, .78, l0 / lt)) * (1 - paso(1.1, 1.2, r))); // la barba sale del óvalo: se conserva el pelo que cuelga bajo el mentón
       ai.data[j + 3] = 255 * alfa;
     } }
+    afinar(im, N, O, e); 
     x.putImageData(im, 0, 0); ax.putImageData(ai, 0, 0);
     return { lisa: c, borde: al, ...m };
+  }
+
+  // Muestra de poros: un pedazo parejo de piel de la foto, sin color ni sombras, que se repite sin cortes. Con ella se visten los lados, las orejas y el cuello.
+  function poros(foto, cara) {
+    const N = foto.width, x = foto.getContext('2d', { willReadFrequently: true }), R = Math.hypot(cara[234][0] - cara[454][0], cara[234][1] - cara[454][1]) / 640 * .075 * N | 0, V = 2 * R; let me = 1e9, S = null;
+    for (const i of [50, 280, 101, 330, 151]) { const D = x.getImageData((cara[i][0] / 640 * N | 0) - R, (cara[i][1] / 640 * N | 0) - R, V, V).data; let s = 0, q = 0, n = 0; for (let j = 0; j < D.length; j += 4) { const l = D[j + 1]; s += l; q += l * l; n++; } const va = Math.sqrt(Math.max(0, q / n - (s / n) ** 2)) / (s / n) * (i === 151 ? 1.3 : 1); if (va < me) { me = va; S = D; } }
+    const L = new Float32Array(V * V); for (let i = 0; i < L.length; i++) L[i] = Math.log(S[i * 4] * .3 + S[i * 4 + 1] * .59 + S[i * 4 + 2] * .11 + 4); const b = Math.max(2, R / 9 | 0), cl = (v) => Math.max(0, Math.min(V - 1, v)); let B = L; for (const p of [1, V, 1, V]) { const C = new Float32Array(L.length); for (let y = 0; y < V; y++) for (let X = 0; X < V; X++) { let t = 0; for (let k = -b; k <= b; k++) t += B[p === 1 ? y * V + cl(X + k) : cl(y + k) * V + X]; C[y * V + X] = t / (2 * b + 1); } B = C; }
+    let sd = 0; const H = L.map((v, i) => v - B[i]); for (const v of H) sd += v * v; sd = Math.sqrt(sd / H.length) || 1; const k = Math.min(3, Math.max(.6, .035 / sd)), f = V * .3 | 0, W = V - f, o = lz(256), t = lz(W), z = t.getContext('2d'), I = z.createImageData(W, W), en = (X, y) => H[y * V + X];
+    for (let y = 0; y < W; y++) for (let X = 0; X < W; X++) { const u = X < f ? X / f : 1, v = y < f ? y / f : 1, fi = (Y) => u < 1 ? (en(X, Y) * u + en(X + W, Y) * (1 - u)) / Math.hypot(u, 1 - u) : en(X, Y), h = (v < 1 ? (fi(y) * v + fi(y + W) * (1 - v)) / Math.hypot(v, 1 - v) : fi(y)) * k, j = (y * W + X) * 4; I.data[j] = I.data[j + 1] = I.data[j + 2] = 128 + Math.max(-.2, Math.min(.2, h)) * 600; I.data[j + 3] = 255; }
+    z.putImageData(I, 0, 0); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, 256, 256); return o;
   }
 
   // Malla propia de la cara: los 468 puntos de la foto en 3D, con ojos y boca incluidos.
@@ -192,15 +210,23 @@ const Rostro = (() => {
   }
 
   // Detector que aguanta la cabeza girada (hasta unos 55 grados). Prueba la foto entera y luego más cerca.
+  // También dice la pose de la cabeza y los gestos (boca abierta, ojos cerrados, sonrisa).
   let mirador;
-  async function detectarLado(c) {
-    mirador ||= (async () => { if (window.Module) window.Module = undefined; const K = await import(SEG + '/vision_bundle.mjs'), f = await K.FilesetResolver.forVisionTasks(SEG + '/wasm'); return K.FaceLandmarker.createFromOptions(f, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: .3, minFacePresenceConfidence: .3 }); })();
-    const F = await conLimite(mirador, 60000), w = c.width, h = c.height, M = Math.max(w, h), m = Math.min(w, h);
-    for (const [s, x0, y0] of [[M, (w - M) / 2, (h - M) / 2], [m, (w - m) / 2, 0], [m, (w - m) / 2, (h - m) / 2], [m * .65, (w - m * .65) / 2, h * .05], [m * .65, (w - m * .65) / 2, (h - m * .65) / 2]]) {
-      const o = lz(768), x = o.getContext('2d'); x.fillStyle = '#888'; x.fillRect(0, 0, 768, 768); x.drawImage(c, -x0 * 768 / s, -y0 * 768 / s, w * 768 / s, h * 768 / s); const L = F.detect(o).faceLandmarks[0]; if (L) return L.slice(0, 468).map((p) => [p.x * s + x0, p.y * s + y0, p.z * s]);
-    }
+  const mirar = () => mirador ||= (async () => { if (window.Module) window.Module = undefined; const K = await import(SEG + '/vision_bundle.mjs'), f = await K.FilesetResolver.forVisionTasks(SEG + '/wasm'); return K.FaceLandmarker.createFromOptions(f, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' }, runningMode: 'IMAGE', numFaces: 4, minFaceDetectionConfidence: .3, minFacePresenceConfidence: .3, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }); })().catch((e) => { mirador = null; throw e; });
+  function leerCara(F, o) { // la cara más grande y centrada de la imagen
+    const R = F.detect(o); let me = -1, k = -1; R.faceLandmarks.forEach((L, i) => { const a = Math.hypot((L[10].x - L[152].x) * o.width, (L[10].y - L[152].y) * o.height) + Math.hypot((L[234].x - L[454].x) * o.width, (L[234].y - L[454].y) * o.height), v = a * (1 - .5 * Math.hypot(L[4].x - .5, L[4].y - .5)); if (v > me) { me = v; k = i; } });
+    if (k < 0) return null; const g = {}; for (const c of R.faceBlendshapes?.[k]?.categories || []) g[c.categoryName] = c.score;
+    const m = R.facialTransformationMatrixes?.[k]?.data, ge = (v) => v * 180 / Math.PI, pose = m ? { gira: ge(Math.atan2(m[8], Math.hypot(m[9], m[10]))), sube: ge(Math.atan2(-m[9], m[10])) } : null;
+    return { P: R.faceLandmarks[k].slice(0, 468).map((p) => [p.x * o.width, p.y * o.height, p.z * o.width]), g, pose, n: R.faceLandmarks.length };
+  }
+  // foto entera y luego cada vez más cerca, por si la cara sale pequeña o en una esquina
+  async function buscarCara(c, hondo = true) {
+    const F = await conLimite(mirar(), 60000), w = c.width, h = c.height, M = Math.max(w, h), m = Math.min(w, h), V = [[M, (w - M) / 2, (h - M) / 2], [m, (w - m) / 2, 0], [m, (w - m) / 2, (h - m) / 2], [m * .65, (w - m * .65) / 2, h * .05], [m * .65, (w - m * .65) / 2, (h - m * .65) / 2]];
+    if (hondo) for (const l of [m * .5, m * .3]) for (let y = 0; y <= h - l + 1; y += Math.max(1, (h - l) / Math.ceil((h - l) / (l * .62)))) for (let x = 0; x <= w - l + 1; x += Math.max(1, (w - l) / Math.ceil((w - l) / (l * .62)))) V.push([l, x, y]);
+    for (const [s, x0, y0] of V) { const o = lz(768), x = o.getContext('2d'); x.fillStyle = '#888'; x.fillRect(0, 0, 768, 768); x.imageSmoothingQuality = 'high'; x.drawImage(c, -x0 * 768 / s, -y0 * 768 / s, w * 768 / s, h * 768 / s); const R = leerCara(F, o); if (R) { R.P = R.P.map((p) => [p[0] * s / 768 + x0, p[1] * s / 768 + y0, p[2] * s / 768]); return R; } }
     return null;
   }
+  const detectarLado = async (c) => (await buscarCara(c, false))?.P || null;
   const cargar = (src) => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = src; });
   const recorte = (c, cx, cy, lado, N = 640) => { const k = N / lado, o = lz(N), x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#888'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(c, (lado / 2 - cx) * k, (lado / 2 - cy) * k, c.width * k, c.height * k); return o; };
   // Foto de un lado: averigua sola hacia dónde mira la cara y cuánto está girada, y la deja lista para ajustar la cabeza.
@@ -251,36 +277,51 @@ const Rostro = (() => {
     const lee = (u, v) => { const x = Math.round(u * N), y = Math.round((1 - v) * N); if (x < 4 || y < 4 || x > N - 5 || y > N - 5) return null; let l = 0, h = 0, n = 0; for (let b = -4; b <= 4; b += 2) for (let a = -4; a <= 4; a += 2) { const j = ((y + b) * N + x + a) * 4; l += L(j); h += M[j]; n++; } return { pelo: h / n / 255, oscuro: Math.max(0, Math.min(1, (cl * .92 - l / n) / (cl * .92 - os * 1.1))) }; }; lee.mide = mide; return lee;
   }
 
-  // Busca la cara con paciencia: foto entera, más cerca, acostada o de cabeza. Luego la vuelve a medir de cerca varias veces
-  // con pequeños giros y promedia: así los puntos quedan más firmes que con una sola lectura. Devuelve la foto ya derecha.
-  async function leerFrente(c) {
-    const girar = (o, g, cx, cy, lado, n) => { const r = lz(n || o.width, n || o.height), x = r.getContext('2d'); x.fillStyle = '#888'; x.fillRect(0, 0, r.width, r.height); x.imageSmoothingQuality = 'high'; x.translate(r.width / 2, r.height / 2); if (n) x.scale(n / lado, n / lado); x.rotate(g); x.drawImage(o, -cx, -cy); return r; };
-    const a = (o, L) => L && L.map((p) => [p.x * o.width, p.y * o.height, p.z * o.width]), caja = (P) => { const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, l: Math.max(x1 - x0, y1 - y0) }; };
-    const inclinada = (P) => Math.atan2(P[263][1] - P[33][1], P[263][0] - P[33][0]); let P = null, falla = null;
-    for (const g of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) {
-      let o = c; if (g) { const l = Math.max(c.width, c.height); o = girar(c, g, c.width / 2, c.height / 2, l, l); }
-      try { P = a(o, await detectar(o)); } catch (e) { falla = e; break; }
-      if (!P) try { P = await detectarLado(o); } catch { mirador = null; }
-      if (P && Math.abs(inclinada(P)) > 1.3) { P = null; if (!g) continue; } // la leyó acostada: se gira la foto y se busca otra vez
-      if (P) { c = o; break; }
+  // Busca la cara con paciencia: foto entera, más cerca, acostada o de cabeza. Luego la vuelve a medir de cerca varias veces, sobre la foto original
+  // y no sobre la copia reducida, con pequeños giros y al derecho y al revés, y se queda con la medida central: así cada punto queda firme.
+  // Devuelve los puntos con la cara derecha y M, la matriz que lleva la foto original hasta ahí.
+  async function leerFrente(c, img, e, luz) {
+    let sube = luz.sube;
+    const caja = (P) => { const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, l: Math.max(x1 - x0, y1 - y0) }; }, va = (M, P) => { const k = Math.hypot(M.a, M.b); return P.map(([x, y, z]) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f, z * k]); };
+    const giro = (g, cx, cy, l, n) => new DOMMatrix().translate(n / 2, n / 2).scale(n / l).rotate(g * 180 / Math.PI).translate(-cx, -cy), inclinada = (P) => Math.atan2(P[263][1] - P[33][1], P[263][0] - P[33][0]);
+    let M = new DOMMatrix().scale(e), P = null, falla = null, viejo = false, n = 1, dato = null; const L = Math.max(c.width, c.height);
+    const leer = async (o, hondo) => { if (!viejo) try { return hondo === undefined ? leerCara(await conLimite(mirar(), 60000), o) : await buscarCara(o, hondo); } catch (x) { console.warn('Detector:', x); viejo = true; } const q = await detectar(o); return q && { P: q.map((p) => [p.x * o.width, p.y * o.height, p.z * o.width]), n: 1 }; };
+    for (const hondo of [false, true]) { for (const g of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) {
+      const G = g ? giro(g, c.width / 2, c.height / 2, L, L) : new DOMMatrix(); let o = c; if (g) { o = lz(L); const x = o.getContext('2d'); x.fillStyle = '#888'; x.fillRect(0, 0, L, L); x.setTransform(G); x.drawImage(c, 0, 0); }
+      let R = null; try { R = await leer(o, hondo); } catch (x) { falla = x; break; }
+      if (R && Math.abs(inclinada(R.P)) > 1.1) { R = null; continue; } // la leyó acostada: se gira la foto y se busca otra vez
+      if (R) { P = R.P; n = R.n; dato = R; M = G.multiply(M); break; }
+    } if (P || falla) break; }
+    if (!P) return { P: null, falla };
+    if (sube > 1.06 && luz) { // la luz se vuelve a medir alrededor de la cara: lo que importa es ella, no el resto de la foto
+      const b = caja(P), n = 240, o = lz(n), x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#888'; x.fillRect(0, 0, n, n); x.setTransform(giro(0, b.cx, b.cy, b.l * 1.9, n).multiply(M)); x.drawImage(img, 0, 0); const q = emparejarLuz(o); if (q.sube < sube) { luz.sube = sube = q.sube; luz.alto = q.alto; }
     }
-    if (!P) return { c, P: null, falla };
-    const r0 = inclinada(P); if (Math.abs(r0) > .03) { const b = caja(P), l = Math.max(c.width, c.height) * 1.1, s = Math.sin(-r0), k = Math.cos(-r0); c = girar(c, -r0, b.cx, b.cy, l, Math.round(l)); P = P.map(([x, y, z]) => [(x - b.cx) * k - (y - b.cy) * s + c.width / 2, (x - b.cx) * s + (y - b.cy) * k + c.height / 2, z]); }
-    const b = caja(P), V = []; for (const [g, z] of [[0, 1.6], [.07, 1.75], [-.07, 1.75], [0, 2]]) try {
-      const n = 900, l = b.l * z, Q = a({ width: n, height: n }, await detectar(girar(c, g, b.cx, b.cy, l, n))); if (!Q) continue; const k = l / n, s = Math.sin(-g), q = Math.cos(-g);
-      V.push(Q.map(([x, y, w]) => { const u = (x - n / 2) * k, v = (y - n / 2) * k; return [u * q - v * s + b.cx, u * s + v * q + b.cy, w * k]; }));
-    } catch { break; }
-    if (V.length > 1) { const me = (i, q) => { const v = V.map((L) => L[i][q]).sort((x, y) => x - y), h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; }; P = P.map((_, i) => [me(i, 0), me(i, 1), me(i, 2)]); } else if (V.length) P = V[0];
-    return { c, P };
+    { // un detector también 've' caras de cabeza: se lee de las dos formas y gana la que da lo mismo de cerca y de lejos
+      const b = caja(P), g0 = inclinada(P), duda = async (g) => { const L = []; for (const z of [1.5, 2]) { const o = lz(512), x = o.getContext('2d', { willReadFrequently: true }), Q = giro(g, b.cx, b.cy, b.l * z, 512); x.imageSmoothingQuality = 'high'; x.setTransform(Q.multiply(M)); x.drawImage(img, 0, 0); x.resetTransform(); if (sube > 1.06) aclarar(o, sube); const R = await leer(o).catch(() => null); if (!R) return [9, null]; L.push(va(Q.inverse(), R.P)); } return [L[0].reduce((s, p, i) => s + Math.hypot(p[0] - L[1][i][0], p[1] - L[1][i][1]), 0) / 468 / b.l, L[0]]; };
+      const [a, A] = await duda(-g0), [z, Z] = await duda(Math.PI - g0); if (Z && z < a) P = Z;
+    }
+    for (let vuelta = 0; vuelta < 2; vuelta++) { // se endereza y se mide; la segunda vez ya parte de una cara derecha y centrada
+      const b0 = caja(P), g0 = inclinada(P); { const E = giro(-g0, b0.cx, b0.cy, 1, 1).translateSelf(0, 0); M = new DOMMatrix().translate(b0.cx, b0.cy).multiply(new DOMMatrix().translate(-.5, -.5)).multiply(E).multiply(M); P = va(new DOMMatrix().translate(b0.cx - .5, b0.cy - .5).multiply(E), P); }
+      const b = caja(P), V = [], G = []; for (const [g, z, dx, es] of vuelta ? [[0, 1.45, 0], [.06, 1.6, .03], [-.06, 1.6, -.03], [0, 1.85, 0], [0, 1.6, 0, 1], [.04, 1.75, 0, 1], [-.04, 1.5, 0, 1]] : [[0, 1.6, 0], [0, 1.9, 0]]) try {
+        const N = 1024, o = lz(N), x = o.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#888'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; let Q = giro(g, b.cx + dx * b.l, b.cy, b.l * z, N); if (es) Q = new DOMMatrix([-1, 0, 0, 1, N, 0]).multiply(Q); x.setTransform(Q.multiply(M)); x.drawImage(img, 0, 0); x.resetTransform(); if (sube > 1.06) aclarar(o, sube);
+        const R = await leer(o); if (!R) continue; if (es) R.P = ESPEJO.map((i) => R.P[i]); if (R.g) G.push(R); V.push(va(Q.inverse(), R.P)); await Tintas.turno();
+      } catch { break; }
+      if (V.length) P = P.map((_, i) => [0, 1, 2].map((q) => { const v = V.map((p) => p[i][q]).sort((x, y) => x - y), h = v.length >> 1; return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; }));
+      if (G.length) { const me = (f) => { const v = G.map(f).sort((x, y) => x - y); return v[v.length >> 1]; }; dato = { g: Object.fromEntries(Object.keys(G[0].g).map((k) => [k, me((R) => R.g[k])])), pose: G[0].pose && { gira: G[0].pose.gira, sube: G[0].pose.sube } }; }
+    }
+    return { P, M, n, ...dato && { gesto: dato.g, pose: dato.pose } };
   }
+  // pareja de cada punto al otro lado de la cara, para medir también con la foto al revés
+  const ESPEJO = [0,1,2,248,4,5,6,249,8,9,10,11,12,13,14,15,16,17,18,19,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,94,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,151,152,380,381,382,383,384,385,386,387,388,389,390,164,391,392,393,168,394,395,396,397,398,399,175,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,195,419,197,420,199,200,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,3,7,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,153,154,155,156,157,158,159,160,161,162,163,165,166,167,169,170,171,172,173,174,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,196,198,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247];
+  function aclarar(c, sube) { const x = c.getContext('2d', { willReadFrequently: true }), I = x.getImageData(0, 0, c.width, c.height), D = I.data, T = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (1 - (1 - i / 255) ** sube)); for (let i = 0; i < D.length; i++) if (i % 4 < 3) D[i] = T[D[i]]; x.putImageData(I, 0, 0); }
   // Corrige una foto oscura o con luz muy amarilla o azul. Se guía por lo más claro de toda la foto, no por la piel: así no aclara a una persona morena.
   function emparejarLuz(c) {
     const x = c.getContext('2d', { willReadFrequently: true }), I = x.getImageData(0, 0, c.width, c.height), D = I.data, H = new Uint32Array(256), L = (i) => D[i] * .3 + D[i + 1] * .59 + D[i + 2] * .11; let n = 0;
     for (let i = 0; i < D.length; i += 28) { if (D[i] === 136 && D[i + 1] === 136 && D[i + 2] === 136) continue; H[L(i) | 0]++; n++; }
-    const pc = (p) => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * p) v++; return v; }, alto = pc(.96), sube = alto < 140 ? Math.min(2.4, 1.3 / -Math.log(1 - Math.max(50, alto) / 255)) : 1, s = [0, 0, 0]; let k = 0;
+    const pc = (p) => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * p) v++; return v; }, alto = pc(.96), sube = alto < 140 ? Math.min(3.2, 1.3 / -Math.log(1 - Math.max(50, alto) / 255)) : 1, s = [0, 0, 0]; let k = 0;
     for (let i = 0; i < D.length; i += 28) { const l = L(i), a = Math.max(D[i], D[i + 1], D[i + 2]), b = Math.min(D[i], D[i + 1], D[i + 2]); if (l < alto * .86 || a > 250 || (a - b) / a > .3) continue; for (let q = 0; q < 3; q++) s[q] += D[i + q]; k++; }
     const g = [1, 1, 1]; if (k > n * .01) { const m = (s[0] + s[1] + s[2]) / 3; for (let q = 0; q < 3; q++) g[q] = Math.max(.88, Math.min(1.14, 1 + (m / s[q] - 1) * .7)); }
-    if (sube > 1.06) { const T = g.map(() => Uint8ClampedArray.from({ length: 256 }, (_, i) => { const y = i / 255; return 255 * Math.min(1, sube > 1.06 ? 1 - (1 - Math.min(1, y)) ** sube : y); })); for (let i = 0; i < D.length; i += 4) for (let q = 0; q < 3; q++) D[i + q] = T[q][D[i + q]]; x.putImageData(I, 0, 0); }
+    if (sube > 1.06) aclarar(c, sube);
     return { alto, sube, g };
   }
   // Deja la cara con luz pareja, como si la foto fuera de estudio. Compara cada punto con su espejo al otro lado de la cara:
@@ -312,20 +353,23 @@ const Rostro = (() => {
   }
   const OJOS = [[159, 33, 133], [145, 33, 133], [386, 362, 263], [374, 362, 263], [13, 61, 291]];
   // Qué le falta a la foto para que la cara salga mejor. Cada aviso dice qué hacer.
-  function revisar(o, cara, ancho, luz) {
+  function revisar(o, cara, ancho, luz, F = {}) {
     const N = o.width, e = N / 640, D = o.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, N, N).data, L = (x, y) => { const j = ((y | 0) * N + (x | 0)) * 4; return D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11 || 0; }, di = (a, b) => Math.hypot(cara[a][0] - cara[b][0], cara[a][1] - cara[b][1]), av = [];
     const zona = (is) => { let s = 0, n = 0; for (const i of is) for (let y = -6; y <= 6; y += 3) for (let x = -6; x <= 6; x += 3) { s += L(cara[i][0] * e + x, cara[i][1] * e + y); n++; } return s / n; }, iz = zona([50, 101, 118]), de = zona([280, 330, 347]);
     let s = 0, n = 0; for (const [a, b] of [[33, 133], [362, 263], [61, 291]]) { const x0 = Math.min(cara[a][0], cara[b][0]) * e, x1 = Math.max(cara[a][0], cara[b][0]) * e, y = (cara[a][1] + cara[b][1]) / 2 * e, h = (x1 - x0) * .3; for (let Y = y - h; Y < y + h; Y += 1) for (let X = x0; X < x1; X += 1) { s += Math.abs(L(X - 1, Y) + L(X + 1, Y) + L(X, Y - 1) + L(X, Y + 1) - 4 * L(X, Y)); n++; } }
-    const nitida = s / n / Math.max(30, (iz + de) / 2) * 100, gira = (cara[1][0] - (cara[234][0] + cara[454][0]) / 2) / di(234, 454), boca = di(13, 14) / di(10, 152), ojos = (di(159, 145) + di(386, 374)) / (di(33, 133) + di(263, 362));
+    const nitida = s / n / Math.max(30, (iz + de) / 2) * 100, ge = F.gesto, po = F.pose, gira = (cara[1][0] - (cara[234][0] + cara[454][0]) / 2) / di(234, 454), boca = di(13, 14) / di(10, 152), ojos = (di(159, 145) + di(386, 374)) / (di(33, 133) + di(263, 362));
     const A = accesorios, lente = A ? Math.max(...[[168, 6], [226, 226], [446, 446], [193, 417]].map(([a, b]) => { const x = (cara[a][0] + cara[b][0]) / 2, y = (cara[a][1] + cara[b][1]) / 2; return A.m[(y / 640 * A.h | 0) * A.w + (x / 640 * A.w | 0)] || 0; })) : 0;
     if (ancho < 230) av.push('La cara sale pequeña: toma la foto más cerca.');
     if (nitida < 1.6) av.push('La foto está borrosa: apoya el celular y enfoca los ojos.');
     if (luz.alto < 150) av.push('La foto está oscura: ponte frente a una ventana.');
     if (Math.min(iz, de) / Math.max(iz, de) < .62) av.push('Un lado de la cara quedó en sombra: busca luz de frente.');
-    if (Math.abs(gira) > .085) av.push('La cabeza está girada: mira derecho a la cámara.');
-    if (boca > .055) av.push('La boca está abierta: ciérrala para que los labios salgan bien.');
-    if (ojos < .17) av.push('Los ojos salen casi cerrados.');
+    if (po ? Math.abs(po.gira) > 13 : Math.abs(gira) > .085) av.push('La cabeza está girada: mira derecho a la cámara.');
+    if (po && Math.abs(po.sube) > 17) av.push(po.sube > 0 ? 'La cámara está muy abajo o la cabeza muy arriba: ponla a la altura de los ojos.' : 'La cabeza está agachada: pon la cámara a la altura de los ojos.');
+    if (ge ? ge.jawOpen > .2 : boca > .055) av.push('La boca está abierta: ciérrala para que los labios salgan bien.');
+    else if (ge && (ge.mouthSmileLeft + ge.mouthSmileRight) / 2 > .5) av.push('Está sonriendo: con la cara seria queda más natural.');
+    if (ge ? Math.min(ge.eyeBlinkLeft, ge.eyeBlinkRight) > .5 : ojos < .17) av.push('Los ojos salen casi cerrados.');
     if (lente > .45) av.push('Parece que tiene lentes: sin ellos los ojos quedan mejor.');
+    if (F.n > 1) av.push('Hay varias personas: se usó la cara más grande.');
     return { av, nitida, gira, boca, ojos, lente, luz: luz.alto, sombra: Math.min(iz, de) / Math.max(iz, de) };
   }
 
@@ -334,23 +378,32 @@ const Rostro = (() => {
     const e = Math.min(1, 1800 / Math.max(img.width, img.height)), w0 = Math.round(img.width * e), h0 = Math.round(img.height * e); let w = w0, h = h0;
     let c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
     let P = null, error = null; avance('Buscando la cara…'); const luz = emparejarLuz(c);
-    try { const r = await leerFrente(c); P = r.P; error = r.falla; if (P) { c = r.c; w = c.width; h = c.height; } } catch (x) { error = x; } if (error) console.warn('Rostro:', error);
-    const N = 640, G = 960, o = document.createElement('canvas'); o.width = o.height = N; const x = o.getContext('2d', { willReadFrequently: true });
+    let F = {}; try { F = await leerFrente(c, img, e, luz); P = F.P; error = F.falla; } catch (x) { error = x; } if (error) console.warn('Rostro:', error);
+    const N = 640, o = document.createElement('canvas'); o.width = o.height = N; const x = o.getContext('2d', { willReadFrequently: true });
     if (!P) {
       const m = Math.min(w, h); x.drawImage(c, (w - m) / 2, (h - m) / 2, m, m, 0, 0, N, N);
       return { foto: o.toDataURL('image/jpeg', .85), cara: null, mascara: '', recorte: null, fz: 1, fx: 0, fy: 0, motivo: error ? 'sinred' : 'sincara' };
     }
     const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, lado = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.75, k = N / lado;
-    x.fillStyle = '#888'; x.fillRect(0, 0, N, N); x.drawImage(c, (lado / 2 - cx) * k, (lado / 2 - cy) * k, w * k, h * k);
     const cara = P.map(([a, b, z]) => [(a - cx) * k + N / 2, (b - cy) * k + N / 2, z * k].map((v) => Math.round(v * 10) / 10));
-    const gr = lz(G), gx = gr.getContext('2d'), kg = k * G / N; gx.fillStyle = '#888'; gx.fillRect(0, 0, G, G); gx.imageSmoothingQuality = 'high'; gx.drawImage(c, (lado / 2 - cx) * kg, (lado / 2 - cy) * kg, w * kg, h * kg);
+    const real = lado / Math.hypot(F.M.a, F.M.b), G = real > 1150 ? 1280 : 960, gr = lz(G), gx = gr.getContext('2d', { willReadFrequently: true }), kg = G / lado; gx.fillStyle = '#888'; gx.fillRect(0, 0, G, G); gx.imageSmoothingQuality = 'high'; // el recorte sale de la foto original, con toda su nitidez
+    gx.setTransform(new DOMMatrix().scale(kg).translate(lado / 2 - cx, lado / 2 - cy).multiply(F.M)); gx.drawImage(img, 0, 0); gx.resetTransform(); if (luz.sube > 1.06) aclarar(gr, luz.sube);
     const crudo = lz(G); crudo.getContext('2d').drawImage(gr, 0, 0); pulir(gr, cara, luz.g); x.drawImage(gr, 0, 0, N, N); const m = medirColores(x.getImageData(0, 0, N, N), cara);
-    avance('Midiendo la cara…', o, cara); const extra = await completar(gr, cara), calidad = revisar(crudo, cara, Math.hypot(P[234][0] - P[454][0], P[234][1] - P[454][1]) / e, luz);
+    avance('Midiendo la cara…', o, cara); const extra = await completar(gr, cara), calidad = revisar(crudo, cara, Math.hypot(P[234][0] - P[454][0], P[234][1] - P[454][1]) / Math.hypot(F.M.a, F.M.b), luz, F);
     avance('Armando la cabeza…');
     // encuadre automático para el boceto
     const A = cara[33], B = cara[263], dist = Math.hypot(A[0] - B[0], A[1] - B[1]), fz = Math.max(.6, Math.min(4, 46 / (dist / N * 136))), t = 136 * fz;
     return { avisos: calidad.av, calidad, foto: gr.toDataURL('image/jpeg', .86), cara, ...extra, piel: m.piel, pielFoto: m.piel, colorPelo: m.pelo, peinado: extra.mascara ? 'foto' : m.peinado, fz: +fz.toFixed(2), fx: Math.round(-((A[0] + B[0]) / 2 / N - .5) * t), fy: Math.round(-((A[1] + B[1]) / 2 / N - .5) * t) };
+  }
+
+  // Cámara en vivo: dice qué corregir en cada momento. Devuelve {ok, dice, P}.
+  async function mirarVivo(c, lado) { // lado: ya hay foto de frente y se pide girar; signo = hacia dónde fue el giro anterior
+    const R = leerCara(await mirar(), c); if (!R) return { dice: 'Pon la cara dentro del óvalo' }; const { P, g, pose } = R, N = c.width, al = Math.hypot(P[10][0] - P[152][0], P[10][1] - P[152][1]) / N, cx = (P[234][0] + P[454][0]) / 2 / N, cy = (P[10][1] + P[152][1]) / 2 / N;
+    const D = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, N, N).data, lu = (is) => { let s = 0, n = 0; for (const i of is) for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const j = (((P[i][1] | 0) + y) * N + (P[i][0] | 0) + x) * 4; if (D[j] === undefined) continue; s += D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; n++; } return s / (n || 1); }, a = lu([50, 101, 118]), b = lu([280, 330, 347]), in2 = Math.atan2(P[263][1] - P[33][1], P[263][0] - P[33][0]);
+    if (lado && pose) { const s = Math.sign(pose.gira), a = Math.abs(pose.gira), otro = lado.signo && s === lado.signo && a > 12; const t = otro ? 'Ahora hacia el otro lado' : a < 26 ? (lado.signo ? 'Ahora gira hacia el otro lado' : 'Gira la cabeza despacio hacia un lado') : a > 52 ? 'Un poco menos' : Math.abs(pose.sube) > 20 ? 'No inclines la cabeza' : ''; return { ok: !t, dice: t || 'Ahí, quédate quieto', signo: s, P }; }
+    const dice = al < .42 ? 'Acércate un poco' : al > .74 ? 'Aléjate un poco' : Math.abs(cx - .5) > .09 || Math.abs(cy - .5) > .11 ? 'Centra la cara en el óvalo' : pose && Math.abs(pose.gira) > 8 ? 'Mira derecho a la cámara' : pose && Math.abs(pose.sube) > 14 ? (pose.sube > 0 ? 'Baja un poco el mentón' : 'Sube un poco el mentón') : Math.abs(in2) > .12 ? 'Endereza la cabeza' : Math.max(a, b) < 55 ? 'Falta luz: ponte frente a una ventana' : Math.min(a, b) / Math.max(a, b) < .5 ? 'Un lado está en sombra: gira hacia la luz' : g.jawOpen > .15 ? 'Cierra la boca' : (g.mouthSmileLeft + g.mouthSmileRight) / 2 > .55 ? 'Sin sonreír, cara tranquila' : Math.min(g.eyeBlinkLeft, g.eyeBlinkRight) > .5 ? 'Abre los ojos' : '';
+    return { ok: !dice, dice: dice || 'Perfecto, quédate quieto', P };
   }
 
   // Semejanza (giro, escala y traslado) que mejor lleva los puntos A sobre B. Método de Horn.
@@ -424,5 +477,5 @@ const Rostro = (() => {
     if (n < 4) return null; const baja = [199, 175, 152, 171, 396, 135, 364, 200].filter((i) => { const q = luz(...cara[i]); return q[0] * .3 + q[1] * .59 + q[2] * .11 < L * .6; }).length / 8;
     const lee = (id, k) => { const X = id.reduce((s, j, e) => s + cara[j][0] * k[e], 0), Y = id.reduce((s, j, e) => s + cara[j][1] * k[e], 0); let s = [0, 0, 0], q = 0; for (let j = -3; j <= 3; j += 3) for (let i = -3; i <= 3; i += 3) { const p = luz(X + i, Y + j); for (let e = 0; e < 3; e++) s[e] += p[e]; q++; } s = s.map((v) => v / q); const l = s[0] * .3 + s[1] * .59 + s[2] * .11, f = 1 - paso(.27, .5, l / L); return f < .05 ? null : { c: s.map((v) => v * .9), fuerza: f }; }; lee.baja = baja; return lee;
   }
-  return { prepararLado, texturaLado, lectorPelo, alinear, proyector, completar, texturaCabeza, mallaCabeza, lectorBarba, preparar, diferencias, mover, vestir, tratar, malla, barbaBaja, medirColores, MEJILLAS };
+  return { mirarVivo, listoVivo: mirar, poros, prepararLado, texturaLado, lectorPelo, alinear, proyector, completar, texturaCabeza, mallaCabeza, lectorBarba, preparar, diferencias, mover, vestir, tratar, malla, barbaBaja, medirColores, MEJILLAS };
 })();

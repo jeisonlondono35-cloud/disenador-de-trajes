@@ -52,6 +52,9 @@ Abre `index.html` en el navegador (necesita internet para la vista 3D y el anál
 
 - **Capas** (botones sobre el modelo: Completo, Interior, Chaleco, Camisa, Por capas): `d.saco` guarda la que se está viendo. `separar`, en `js/vista3d.js`, saca el saco y el chaleco del cuerpo y los abre; `DONDE` dice a dónde va cada prenda.
 - **Interior** (`js/prendas3d.js`): `baldosa` dibuja los estampados del forro, `pintarDentro` el vivo, los bolsillos, la etiqueta y los bordados. Las opciones están al comienzo del archivo.
+- **Saco abierto puesto** (`js/prendas3d.js`): `contorno` mide el cuerpo y `vestir` deja caer cada frente del saco sobre él sin atravesarlo. Chalecos: tipos, bolsillos, borde y espalda en `js/frente3d.js` y `CAT` de `js/catalogo.js`.
+- **Cuello abierto** (`js/vista3d.js`, `cuelloAbierto`): la camisa se abre en V con piel y puntas de cuello en 3D.
+- **Cámara guiada** (`js/camara.js`): toma sola la foto de frente y de lado cuando la cara está bien puesta. La lectura usa MediaPipe FaceLandmarker y los poros salen de la propia mejilla de la foto.
 - **Camisa**: `pechoLiso`, en `js/vista3d.js`, quita el relieve de la solapa; la pechera y el cinturón se dibujan en `js/frente3d.js` (modo `camisa`).
 
 ## Sitio web

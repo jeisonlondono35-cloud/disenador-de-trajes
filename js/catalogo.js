@@ -16,7 +16,10 @@ const CAT = {
   solapa: [['muesca', 'De muesca'], ['pico', 'De pico'], ['chal', 'Chal']],
   raso: [['no', 'Misma tela'], ['si', 'Raso de seda']],
   botones: [['1', 'Un botón'], ['2', 'Dos botones'], ['3', 'Tres botones'], ['6', 'Cruzado']],
-  chaleco: [['recto', 'Recto'], ['solapa', 'Con solapa'], ['cruzado', 'Cruzado'], ['escotado', 'Escotado']],
+  chaleco: [['recto', 'Recto'], ['alto', 'Escote alto'], ['escotado', 'Escote bajo'], ['solapa', 'Solapa de muesca'], ['pico', 'Solapa de pico'], ['chal', 'Solapa chal'], ['cruzado', 'Cruzado con solapa'], ['cruzliso', 'Cruzado liso']],
+  chBolsillo: [['ribete', 'Tres', 'Dos abajo y uno al pecho'], ['dos', 'Dos', 'Solo abajo'], ['cuatro', 'Cuatro', 'Dos abajo y dos al pecho'], ['tapa', 'Con tapa', 'Dos abajo'], ['no', 'Sin bolsillos', 'El frente limpio']],
+  chBajo: [['punta', 'En punta', 'El clásico'], ['recto', 'Recto', 'Más moderno']],
+  chEspalda: [['raso', 'De raso con hebilla', 'Del color del forro, se ajusta'], ['tela', 'De la misma tela', 'Para llevarlo sin saco']],
   colorChaleco: [['igual', 'Igual al traje'], ['#8b8f96', 'Gris perla'], ['#d8cbb5', 'Arena'], ['#17171a', 'Negro'], ['#f1eee6', 'Marfil'], ['#5a1a2a', 'Vino'], ['#7f9dbd', 'Azul cielo']],
   forro: [['#7d1f35', 'Vino'], ['#2f4f86', 'Azul real'], ['#c9b48a', 'Champaña'], ['#17171a', 'Negro'], ['#7a5aa0', 'Lila'], ['#2f7d6b', 'Esmeralda']],
   camisa: [['#ffffff', 'Blanca'], ['#cfe0f2', 'Azul claro'], ['#f3d9dc', 'Rosa claro'], ['#efe6d2', 'Marfil'], ['#1b1b1e', 'Negra'], ['#d9d4e8', 'Lavanda']],
@@ -80,7 +83,7 @@ const CUERPOS = {
   caballero: { estatura: 176, hombros: 46, pecho: 100, cintura: 86, cadera: 100, manga: 63, pierna: 80 }
 };
 
-const look = (o) => ({ pantalon: 'igual', colorPantalon: 'igual', patron: 'liso', material: 'lana', raso: 'no', chaleco: 'recto', colorChaleco: 'igual', forro: '#2f4f86', camisa: '#ffffff', cuello: 'corbata', patronCorbata: 'liso', panuelo: '#ffffff', flor: 'no', acabado: 'piel', suela: 'negra', ...o });
+const look = (o) => ({ chBolsillo: 'ribete', chBajo: 'punta', chEspalda: 'raso', pantalon: 'igual', colorPantalon: 'igual', patron: 'liso', material: 'lana', raso: 'no', chaleco: 'recto', colorChaleco: 'igual', forro: '#2f4f86', camisa: '#ffffff', cuello: 'corbata', patronCorbata: 'liso', panuelo: '#ffffff', flor: 'no', acabado: 'piel', suela: 'negra', ...o });
 
 // Cada ocasión: nombre, frase, escenario, colores del escenario y propuestas.
 const OCASIONES = {
@@ -155,8 +158,12 @@ const DIAPOS = [
     { v: '3', n: 'Tres piezas', q: 'Saco, pantalón y chaleco. Es más formal y abriga más.', para: 'Bodas, grados y tierra fría.', mira: 'Al quitarse el saco, el traje sigue completo.' }] },
   { k: 'chaleco', n: 'Chaleco', t: 'Tipos de chaleco', ops: [
     { v: 'recto', n: 'Chaleco recto', q: 'Una fila de botones y escote en V. El más usado.', para: 'Cualquier ocasión.', mira: 'El último botón se deja suelto.' },
+    { v: 'alto', n: 'Chaleco de escote alto', q: 'Seis botones y el escote cerca del nudo. Abriga más.', para: 'Tierra fría y trajes de paño.', mira: 'Se ve poca corbata.' },
     { v: 'solapa', n: 'Chaleco con solapa', q: 'Lleva su propia solapa pequeña, como un saco en miniatura.', para: 'Quien piensa quitarse el saco.', mira: 'La solapa enmarca la corbata.' },
-    { v: 'cruzado', n: 'Chaleco cruzado', q: 'Dos filas de botones y el frente montado.', para: 'Novios y ceremonias de día.', mira: 'Marca más la cintura.' },
+    { v: 'pico', n: 'Chaleco con solapa de pico', q: 'La solapa apunta hacia el hombro.', para: 'Novios y padrinos.', mira: 'Combina con un saco de solapa de pico.' },
+    { v: 'chal', n: 'Chaleco con solapa chal', q: 'Una solapa curva, sin cortes.', para: 'Esmoquin y bodas de noche.', mira: 'La curva sigue el escote.' },
+    { v: 'cruzado', n: 'Chaleco cruzado', q: 'Dos filas de botones, solapa y el frente montado.', para: 'Novios y ceremonias de día.', mira: 'Marca más la cintura.' },
+    { v: 'cruzliso', n: 'Chaleco cruzado liso', q: 'Dos filas de botones y sin solapa.', para: 'Quien lo lleva debajo del saco.', mira: 'Queda plano y no abulta.' },
     { v: 'escotado', n: 'Chaleco escotado', q: 'Escote profundo y tres botones. Deja ver casi toda la camisa.', para: 'Esmoquin y etiqueta.', mira: 'Luce más con moño.' }] },
   { k: 'pantalon', n: 'Pantalón', t: 'Tipos de pantalón', ops: [
     { v: 'recto', n: 'Pantalón recto', q: 'El mismo ancho desde la rodilla hasta abajo.', para: 'Todas las contexturas.', mira: 'Cae limpio sobre el zapato.' },

@@ -95,30 +95,54 @@ const Prendas3D = (() => {
   }
   // cuánto gira cada punto al abrir: todo el delantero, y menos cerca del hombro y del costado. Igual aquí y en la tarjeta de video
   const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const ABRE = `attribute vec3 cero; attribute float brazo, frente, lado; uniform float uAbre; uniform vec2 uBis; varying float vB, vF; varying vec3 vO, vEx, vEy;
-    float gAng() { return uAbre * (1. - smoothstep(.95, 1.4, atan(abs(cero.x), cero.z + 1.))) * (1. - smoothstep(.05, .4, brazo)) * mix(.3, 1., 1. - smoothstep(134., 153., cero.y)); }
+  const PUESTO = .62, ABRE = `attribute vec3 cero, puesta, puestaN; attribute float brazo, frente, lado; uniform float uAbre, uPuesto; uniform vec2 uBis; varying float vB, vF; varying vec3 vO, vEx, vEy;
+    float gAng() { return uAbre * (1. - smoothstep(.95, 1.4, atan(abs(cero.x), cero.z + 1.))) * (1. - smoothstep(.05, .4, brazo)) * mix(.3 * (1. - uPuesto), 1., 1. - smoothstep(134. - 14. * uPuesto, 153. - 4. * uPuesto, cero.y)); }
     vec3 gGira(vec3 p, float a) { float c = cos(a), s = sin(a) * lado; return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
-    vec3 gAbre(vec3 p) { vec3 h = vec3(lado * uBis.x, 0., uBis.y); p = gGira(p - h, gAng()) + h; float ba = brazo * min(uAbre, 1.) * (1. - smoothstep(134., 153., cero.y)); p.z = mix(p.z, p.z * .45 - 7., ba); return p; } // las mangas vacías caen planas hacia atrás\n`;
-  function abrir(c, p, n, abre, bis) { const s = c[0] < -.01 ? -1 : c[0] > .01 ? 1 : -1, a = abre * (1 - suave(.95, 1.4, Math.atan2(Math.abs(c[0]), c[2] + 1))) * (.3 + .7 * (1 - suave(134, 153, c[1]))), k = Math.cos(a), q = Math.sin(a) * s, g = ([x, y, z]) => [x * k + z * q, y, -x * q + z * k], r = g([p[0] - s * bis.x, p[1], p[2] - bis.y]); return [[r[0] + s * bis.x, r[1], r[2] + bis.y], g(n)]; }
+    vec3 gAbre(vec3 p) { vec3 h = vec3(lado * uBis.x, 0., uBis.y); p = gGira(p - h, gAng()) + h; float ba = brazo * min(uAbre, 1.) * (1. - uPuesto) * (1. - smoothstep(134., 153., cero.y)); p.z = mix(p.z, p.z * .45 - 7., ba); return uPuesto > 0. ? mix(p, mix(position, puesta, uAbre / ${PUESTO}), uPuesto) : p; }
+    vec3 gNor(vec3 n) { vec3 q = gGira(n, gAng()); return uPuesto > 0. ? normalize(mix(q, mix(n, puestaN, uAbre / ${PUESTO}), uPuesto)) : q; } // las mangas vacías caen planas hacia atrás\n`;
+  function abrir(c, p, n, abre, bis, pu = 0) { const s = c[0] < -.01 ? -1 : c[0] > .01 ? 1 : -1, a = abre * (1 - suave(.95, 1.4, Math.atan2(Math.abs(c[0]), c[2] + 1))) * (.3 * (1 - pu) + (.7 + .3 * pu) * (1 - suave(134 - 14 * pu, 153 - 4 * pu, c[1]))), k = Math.cos(a), q = Math.sin(a) * s, g = ([x, y, z]) => [x * k + z * q, y, -x * q + z * k], r = g([p[0] - s * bis[0], p[1], p[2] - bis[1]]); return [[r[0] + s * bis[0], r[1], r[2] + bis[1]], g(n)]; }
+
+  // el saco abierto y puesto: cada frente gira hacia su lado y cae siguiendo el contorno de la persona, sin atravesarla
+  const ZC = -1, NT = 64, YA = 82, NY = 40; // contorno: 64 direcciones cada 2 cm de altura
+  function contorno(p, b) {
+    const R = new Float32Array(NT * NY), v = (i, j) => R[j * NT + (i + NT) % NT];
+    for (let i = 0, k = 0; k < b.length; i += 3, k++) { if (b[k] > .1) continue; const j = Math.round((p[i + 1] - YA) / 2); if (j < 0 || j >= NY) continue; const x = p[i], z = p[i + 2] - ZC, t = (Math.round(Math.atan2(x, z) / 6.2832 * NT) + NT) % NT, q = j * NT + t; R[q] = Math.max(R[q], Math.hypot(x, z)); }
+    for (let n = 0; n < 6; n++) { const c = R.slice(); for (let q = 0; q < c.length; q++) if (!c[q]) { const t = q % NT, j = q - t, L = [c[j + (t + 1) % NT], c[j + (t + NT - 1) % NT], c[q - NT] || 0, c[q + NT] || 0].filter(Boolean); if (L.length) R[q] = L.reduce((a, d) => a + d) / L.length; } }
+    const c = R.map((_, q) => { const t = q % NT, j = (q - t) / NT; return Math.max(v(t, j), v(t - 1, j) - .3, v(t + 1, j) - .3, j ? v(t, j - 1) - .3 : 0, j < NY - 1 ? v(t, j + 1) - .3 : 0); });
+    return (x, z, y) => { const t = ((Math.atan2(x, z - ZC) / 6.2832 * NT) + NT) % NT, g = Math.max(0, Math.min(NY - 1.001, (Math.max(y, 92) - YA) / 2)), i = Math.floor(t), j = Math.floor(g), f = t - i, h = g - j, w = (a, q) => c[q * NT + a % NT]; return (w(i, j) * (1 - f) + w(i + 1, j) * f) * (1 - h) + (w(i, j + 1) * (1 - f) + w(i + 1, j + 1) * f) * h; };
+  }
+  function poner(c, p, n, bis, R, brazo) {
+    const [[x, y, z], N] = abrir(c, p, n, PUESTO, bis, 1), e = .3; if (brazo > .15 || c[2] < -2 || c[1] > 156) return [[p[0] + n[0] * e, p[1] + n[1] * e, p[2] + n[2] * e], n];
+    const a = Math.acos(Math.max(-1, Math.min(1, 1 - ((x - p[0]) ** 2 + (z - p[2]) ** 2) / 200))), r = Math.hypot(x, z - ZC), R0 = R(x, z, y), w = suave(0, .25, a), libre = suave(-2, 3, c[2]) * (1 - brazo / .15), den = .8 * Math.min(0, Math.max(-1, (N[0] * x + N[2] * (z - ZC)) / r * 4 - .4)), lo = R0 + 1.6 + den, hi = R0 + 1.7 + den + 2.6 * suave(128, 96, y) + (1 - w) * 20, q = r + (Math.min(hi, Math.max(lo, r)) - r) * libre, o = e * (1 - libre);
+    return [[x * q / r + n[0] * o, y, ZC + (z - ZC) * q / r + n[2] * o], N];
+  }
+  function vestir(T, G, R, bis) {
+    const A = (k) => G.attributes[k].array, p = A('position'), n = A('normal'), c = A('cero'), b = A('brazo'), l = A('lado'), P = new Float32Array(p.length), N = new Float32Array(p.length);
+    for (let i = 0, v = 0; i < p.length; i += 3, v++) { const q = (a) => [a[i], a[i + 1], a[i + 2]], k = q(c); if (Math.abs(k[0]) < .011) k[0] = .011 * l[v]; const r = poner(k, q(p), q(n), bis, R, b[v]); P.set(r[0], i); N.set(r[1], i); }
+    G.setAttribute('puesta', new T.BufferAttribute(P, 3)); G.setAttribute('puestaN', new T.BufferAttribute(N, 3));
+  }
 
   function material(T, m, chaleco, tx) {
-    const U = { uAbre: { value: 0 }, uBis: { value: new T.Vector2(14, 2) }, uFr: { value: chaleco ? tx.frente : m.f[0].tc }, uRe: { value: chaleco ? tx.relieve : m.f[0].tr }, uCorte: { value: tx.corte }, uDentro: { value: tx.dentro }, uEspalda: { value: tx.espalda }, uForro: { value: new T.Color() }, uVer: { value: 1 } };
+    const U = { uAbre: { value: 0 }, uPuesto: { value: 0 }, uBis: { value: new T.Vector2(14, 2) }, uFr: { value: chaleco ? tx.frente : m.f[0].tc }, uRe: { value: chaleco ? tx.relieve : m.f[0].tr }, uCorte: { value: tx.corte }, uDentro: { value: tx.dentro }, uEspalda: { value: tx.espalda }, uForro: { value: new T.Color() }, uVer: { value: 1 } };
     const s = m.mat.traje, mat = new T.MeshPhysicalMaterial({ side: T.DoubleSide, map: s.map, normalMap: s.normalMap, normalScale: s.normalScale.clone(), specularIntensity: .45, roughness: .86, sheen: .35, sheenRoughness: .55 });
     const corta = chaleco ? `if (vB > .5 || (vO.z < 0. && vO.y < 97.4) || vO.y < 94.6 || (vO.y > 112. && abs(vO.x) > 15.7 - .9 * sin(clamp((vO.y - 118.) / 34., 0., 1.) * 3.1416))) discard;` : '';
     const boca = `${corta} if (vB < .3 && vO.z > 0. && texture2D(uCorte, vec2((vO.x + 20.) / 40., (vO.y - 84.) / 74.)).r < .5) discard;`;
-    mat.customProgramCacheKey = () => 'prenda3' + (chaleco ? 1 : 0); mat.onBeforeCompile = (h) => {
-      Object.assign(h.uniforms, U, s.userData.tela, { uBor: m.U.uBor, uDet: m.U.uDet, uChaleco: m.U.uChaleco, uIgual: m.U.uIgual });
-      h.vertexShader = ABRE + h.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = gGira(objectNormal, gAng());').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = gAbre(transformed); vB = brazo; vF = frente; vO = cero; vEx = normalMatrix * gGira(vec3(1., 0., 0.), gAng()); vEy = normalMatrix * vec3(0., 1., 0.);');
-      h.fragmentShader = 'uniform sampler2D uTela, uFr, uRe, uCorte, uDentro, uEspalda, uBor, uDet; uniform vec3 uTelaK, uForro, uChaleco; uniform float uIgual; varying float vB, vF; varying vec3 vO, vEx, vEy; vec2 gPu; float gPa, gRa, gDe, gBo;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    mat.customProgramCacheKey = () => 'prenda7' + (chaleco ? 1 : 0); mat.onBeforeCompile = (h) => {
+      Object.assign(h.uniforms, U, s.userData.tela, { uBor: m.U.uBor, uDet: m.U.uDet, uChaleco: m.U.uChaleco, uIgual: m.U.uIgual, uPisoT: m.U.uPisoT, uEspR: m.U.uEspR, uEspCh: m.U.uEspCh });
+      h.vertexShader = ABRE + h.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = gNor(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = gAbre(transformed); vB = brazo; vF = frente; vO = cero; vEx = normalMatrix * gGira(vec3(1., 0., 0.), gAng()); vEy = normalMatrix * vec3(0., 1., 0.);');
+      h.fragmentShader = 'uniform sampler2D uTela, uFr, uRe, uCorte, uDentro, uEspalda, uBor, uDet; uniform vec3 uTelaK, uFibra, uForro, uChaleco, uEspCh; uniform float uIgual, uPisoT, uEspR; varying float vB, vF; varying vec3 vO, vEx, vEy; vec2 gPu; float gPa, gRa, gDe, gBo;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           ${boca} gPu = vec2((vO.x + 20.) / 40., (vO.y - 84.) / 74.); gPa = 0.; gRa = 0.; gBo = 0.; gDe = gl_FrontFacing ? 0. : 1.;
           if (gDe > .5) { // por dentro: el forro se estira siguiendo la curva del cuerpo
             float a = atan(vO.x, abs(vO.z) + .6), lod = log2(max(1., length(fwidth(vO)) * 18.)); vec2 w = vec2(.5 + (vO.z > 0. ? -1. : 1.) * a * 17. / 54., (vO.y - 82.) / 76.);
             vec3 c = vO.z > 0. ${chaleco ? '&& false ' : ''}? textureLod(uDentro, w, lod).rgb : textureLod(uEspalda, w, lod).rgb; diffuseColor.rgb = vB > .4 ? uForro * .9 : c * ${chaleco ? '.8' : '(vO.z > 0. ? 1. : .86)'};
           } else {
+            { float gK = clamp(texture2D(uDet, vMapUv).g * 2., uPisoT, 1.5), gS = clamp(textureLod(uDet, vMapUv, 1.6).g * 2., uPisoT, 1.5), gW = clamp(textureLod(uDet, vMapUv, 5.2).g * 2., uPisoT, 1.5), gE = vB < .4 && vO.z > 0. ? smoothstep(.05, .5, texture2D(uBor, gPu).r) : 0.; diffuseColor.rgb *= pow(mix(clamp(gS / gW, .5, 1.1), 1., gE) * mix(.95, gW, .14) / mix(gK, gW, gE), 2.2); }
             ${chaleco ? 'if (uIgual < .5) diffuseColor.rgb = uChaleco * pow(clamp(texture2D(uDet, vMapUv).g * 2., .45, 1.3), 1.8);' : ''}
             float den = step(0., gPu.x) * step(gPu.x, 1.) * step(0., gPu.y) * step(gPu.y, 1.) * smoothstep(${chaleco ? '-.05, .1' : '.12, .34'}, vF) * step(vB, .4); gBo = den * texture2D(uBor, gPu).r;
             if (den > 0.) { vec4 pa = texture2D(uFr, gPu); gPa = pa.a * den; if (pa.a > .01) diffuseColor.rgb = mix(diffuseColor.rgb, pa.rgb, gPa); gRa = texture2D(uRe, gPu).g * gPa; }
             diffuseColor.rgb *= max(.25, mix(1., texture2D(uTela, vMapUv * uTelaK.x).b * 1.99, uTelaK.z * (1. - .9 * gRa)));
+            float ve = (texture2D(uTela, vMapUv * uTelaK.x * vec2(1.9, .16)).b + texture2D(uTela, vMapUv * uTelaK.x * vec2(.14, 1.7) + .4).b - 1.) * uFibra.x * (1. - gRa), vc = texture2D(uTela, vMapUv * uTelaK.x * 2.9 + .17).b - .5; diffuseColor.rgb *= max(.4, 1. + ve + vc * uFibra.y * (1. - .9 * gRa));
+            ${chaleco ? 'if (uEspR > .5 && vO.z < -2.) { float hy = vO.y - 107.5, hx = abs(vO.x); diffuseColor.rgb = uEspCh * (.9 + .1 * sin(vO.y * 60.)); if (abs(hy) < 1.25 && hx < 9.5) { diffuseColor.rgb *= abs(hy) > 1.05 ? .55 : 1.12; if (hx < 2. && (hx > 1.5 || abs(hy) > .9 || hx < .2)) diffuseColor.rgb = vec3(.62, .58, .5); } else if (abs(hy) < 1.7 && hx < 9.7) diffuseColor.rgb *= .72; else if (hx < .18) diffuseColor.rgb *= .6; gRa = .85; }' : ''}
           }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, mix(.86, .3, gRa), gPa), .5, gDe);')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -126,8 +150,8 @@ const Prendas3D = (() => {
           if (gDe < .5) { vec2 te = texture2D(uTela, vMapUv * uTelaK.x).rg * 2. - 1.; normal = normalize(normal + tbn * vec3(te * uTelaK.y * (1. - .8 * gRa), 0.)); }
           if (gPa > .02) { vec2 e = vec2(1.6 / 1440., 1.6 / 2664.); normal = normalize(normal - (vEx * (texture2D(uRe, gPu + vec2(e.x, 0.)).r - texture2D(uRe, gPu - vec2(e.x, 0.)).r) + vEy * (texture2D(uRe, gPu + vec2(0., e.y)).r - texture2D(uRe, gPu - vec2(0., e.y)).r)) * 2.2 * gPa); }`);
     };
-    const som = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); som.customProgramCacheKey = () => 'prendaS2' + (chaleco ? 1 : 0); som.onBeforeCompile = (h) => { Object.assign(h.uniforms, U); h.vertexShader = ABRE + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = gAbre(transformed); vB = brazo; vF = frente; vO = cero; vEx = vEy = vec3(0.);'); h.fragmentShader = 'uniform sampler2D uCorte; varying float vB, vF; varying vec3 vO, vEx, vEy;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n${boca}`); };
+    const som = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); som.customProgramCacheKey = () => 'prendaS4' + (chaleco ? 1 : 0); som.onBeforeCompile = (h) => { Object.assign(h.uniforms, U); h.vertexShader = ABRE + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = gAbre(transformed); vB = brazo; vF = frente; vO = cero; vEx = vEy = vec3(0.);'); h.fragmentShader = 'uniform sampler2D uCorte; varying float vB, vF; varying vec3 vO, vEx, vEy;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n${boca}`); };
     return { mat, som, U };
   }
-  return { BASE, E, AN, AL, pintarDentro, cuadro, islas, geometria, material, abrir, lienzo };
+  return { BASE, E, AN, AL, pintarDentro, cuadro, islas, geometria, material, abrir, contorno, poner, vestir, PUESTO, lienzo };
 })();
