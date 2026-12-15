@@ -30,10 +30,11 @@ const Rostro = (() => {
     const zona = (x, y, r) => { const o = []; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const X = Math.round(x * e + i), Y = Math.round(y * e + j); if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const q = (Y * N + X) * 4; o.push([D[q], D[q + 1], D[q + 2]]); } return o; };
     const prom = (v) => [0, 1, 2].map((q) => v.reduce((s, c) => s + c[q], 0) / (v.length || 1));
     const med = (v) => v.map(L).sort((a, b) => a - b)[v.length >> 1] || 0, GR = [[9, 151, 107, 336], [50, 101, 117, 118, 36], [280, 330, 346, 347, 266]].map((is) => { const z = is.flatMap((i) => zona(cara[i][0], cara[i][1], 8)); return [z, med(z)]; }), tope = Math.max(...GR.map((g) => g[1])); // si media cara está en sombra, el tono sale del lado con luz
-    const p = GR.filter((g) => g[1] > tope * .8).flatMap((g) => g[0]).sort((a, b) => L(a) - L(b)), piel = prom(p.slice(p.length * .4 | 0, p.length * .8 | 0));
+    const p = GR.filter((g) => g[1] > tope * .9).flatMap((g) => g[0]).sort((a, b) => L(a) - L(b)), piel = prom(p.slice(p.length * .4 | 0, p.length * .8 | 0));
     const [f, b] = [cara[10], cara[152]], u = [f[0] - b[0], f[1] - b[1]];
     const cab = [.1, .15, .2].flatMap((k) => zona(f[0] + u[0] * k, f[1] + u[1] * k, 16)).sort((a, b) => L(a) - L(b)), pelo = prom(cab.slice(cab.length * .15 | 0, cab.length * .6 | 0));
     const ba = prom([199, 175, 152, 171, 396].flatMap((i) => zona(cara[i][0], cara[i][1], 7)));
+    if (piel[0] / Math.max(1, piel[2]) < 1.12 && Math.abs(piel[0] - piel[1]) < 10) { const l = L(piel); [1, .79, .64].forEach((r, q) => { piel[q] = l * r / (.3 + .79 * .59 + .64 * .11); }); } // foto en blanco y negro: se pone un tono de piel natural con la misma claridad
     { const l = L(piel), g = Math.min(piel[1], piel[0] / 1.24), b = Math.min(piel[2], piel[0] / 1.5), k = l / (piel[0] * .3 + g * .59 + b * .11); piel[0] *= k; piel[1] = g * k; piel[2] = b * k; } // una luz verdosa o azulada en la foto no cambia el tono de la piel
     return { piel: aHex(piel), pelo: aHex(L(pelo) < L(piel) * .8 ? pelo.map((v) => v * .9) : pelo), barba: L(ba) < L(piel) * .6 ? ba : null, rgb: piel, peinado: medirPeinado(im, cara, L(pelo), L(piel)) };
   }
@@ -56,9 +57,9 @@ const Rostro = (() => {
     for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { if (O.r(x / e, y / e) > 1.05) continue; const i = y * N + x, b = (L[i - 2] + L[i + 2] + L[i - 2 * N] + L[i + 2 * N] + L[i - 1 - N] + L[i + 1 - N] + L[i - 1 + N] + L[i + 1 + N]) / 8, h = Math.max(-16, Math.min(16, (L[i] - b) * .3)), k = (L[i] + h) / Math.max(1, L[i]); for (let q = 0; q < 3; q++) D[i * 4 + q] *= k; }
   }
   // Limpia las sombras de la foto y lleva el borde de la cara al tono del cuello, para que no se note la unión.
-  async function tratar(foto, cara) {
+  async function tratar(foto, cara, tono) {
     const N = Math.max(640, Math.min(1280, foto.width)), e = N / 640, c = lz(N), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(foto, 0, 0, N, N);
-    const im = x.getImageData(0, 0, N, N), D = im.data, m = medirColores(im, cara), T = m.rgb, lt = T[0] * .3 + T[1] * .59 + T[2] * .11, O = ovalo(cara), st = 1 - T[2] / T[0];
+    const im = x.getImageData(0, 0, N, N), D = im.data, m = medirColores(im, cara), T = tono ? escalar(m.rgb, tono) : m.rgb, lt = T[0] * .3 + T[1] * .59 + T[2] * .11, O = ovalo(cara), st = 1 - T[2] / T[0];
     // La foto trae su propia luz pintada encima. Se separa en dos: la luz (suave, cambia despacio y tiñe) y la piel (poros, arrugas, barba).
     // La luz se quita del todo, color por color, y la piel queda intacta; la luz de verdad la pone después la escena.
     const G = 160, k = 640 / G, fuera = lz(G), y = fuera.getContext('2d', { willReadFrequently: true }); y.scale(1 / k, 1 / k); y.fillStyle = y.strokeStyle = '#fff'; y.lineJoin = 'round';
@@ -86,11 +87,34 @@ const Rostro = (() => {
       let alfa = 1 - paso(.86, .985, r); if (m.barba && b > O.cy + .3 * O.R[270]) alfa = Math.max(alfa, (1 - paso(.5, .78, l0 / lt)) * (1 - paso(1.1, 1.2, r))); // la barba sale del óvalo: se conserva el pelo que cuelga bajo el mentón
       ai.data[j + 3] = 255 * alfa;
     } }
-    afinar(im, N, O, e); 
+    await alisar(im, N, e, O, F, G, k, lt, st, m.barba); afinar(im, N, O, e); 
     x.putImageData(im, 0, 0); ax.putImageData(ai, 0, 0);
     return { lisa: c, borde: al, ...m };
   }
 
+  // Quita las manchas de sombra que la foto deja en mejillas, frente y mentón (luz dura, sudor, piel brillante a parches).
+  // Compara la piel cerca (unos milímetros) con la piel alrededor (unos centímetros): lo que está más oscuro que sus alrededores
+  // y no es ojo, ceja, boca, fosa ni barba, se aclara en parte. Así quedan las arrugas finas y los poros, pero no los parches.
+  async function alisar(im, N, e, O, F, G, k, lt, st, barba) {
+    const D = im.data, w = new Uint8ClampedArray(N * N * 4);
+    for (let Y = 0; Y < N; Y++) for (let X = 0; X < N; X++) {
+      const j = (Y * N + X) * 4, a = X / e, b = Y / e, r = O.r(a, b), l = D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; w[j] = w[j + 1] = w[j + 2] = l; if (r > 1.02) continue;
+      const fe = F[((Math.min(G - 1, b / k | 0)) * G + Math.min(G - 1, a / k | 0)) * 4 + 3] / 255, sat = (1 - D[j + 2] / Math.max(1, D[j])) / st, piel = paso(.55, .85, sat) * paso(.15, .35, l / lt) * (barba ? paso(.35, .6, l / lt) : 1);
+      w[j + 3] = 255 * piel * (1 - fe) * paso(1.02, .9, r);
+    }
+    const c = lz(N), x = c.getContext('2d'); x.putImageData(new ImageData(w, N, N), 0, 0); await Tintas.turno();
+    const borra = (rad) => { const o = lz(N), y = o.getContext('2d', { willReadFrequently: true }); y.filter = `blur(${rad}px)`; y.drawImage(c, 0, 0); return y.getImageData(0, 0, N, N).data; };
+    const cerca = borra(Math.max(3, N * .011)), lejos = borra(N * .045); await Tintas.turno();
+    if (lejos[(N / 2 * N + N / 2) * 4 + 3] === undefined) return;
+    for (let i = 0, j = 0; i < N * N; i++, j += 4) {
+      const pe = w[j + 3] / 255; if (pe < .05 || cerca[j + 3] < 40 || lejos[j + 3] < 40) continue;
+      const g = lejos[j] / Math.max(4, cerca[j]); if (g <= 1.02) continue;
+      const f = Math.pow(Math.min(1.45, g), .7 * pe * paso(40, 140, cerca[j + 3])); for (let q = 0; q < 3; q++) D[j + q] = Math.min(255, D[j + q] * f);
+    }
+  }
+
+  // Lleva un color a la claridad de otro tono (hex) si este es más claro: la foto con sombra no oscurece la cara.
+  const escalar = (c, h) => { const t = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), L = (v) => v[0] * .3 + v[1] * .59 + v[2] * .11, k = Math.min(1.5, L(t) / Math.max(1, L(c))); return k > 1.06 ? c.map((v) => v * k) : c; };
   // Muestra de poros: un pedazo parejo de piel de la foto, sin color ni sombras, que se repite sin cortes. Con ella se visten los lados, las orejas y el cuello.
   function poros(foto, cara) {
     const N = foto.width, x = foto.getContext('2d', { willReadFrequently: true }), R = Math.hypot(cara[234][0] - cara[454][0], cara[234][1] - cara[454][1]) / 640 * .075 * N | 0, V = 2 * R; let me = 1e9, S = null;
@@ -313,12 +337,12 @@ const Rostro = (() => {
   }
   // pareja de cada punto al otro lado de la cara, para medir también con la foto al revés
   const ESPEJO = [0,1,2,248,4,5,6,249,8,9,10,11,12,13,14,15,16,17,18,19,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,94,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,375,376,377,378,379,151,152,380,381,382,383,384,385,386,387,388,389,390,164,391,392,393,168,394,395,396,397,398,399,175,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,195,419,197,420,199,200,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,3,7,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,153,154,155,156,157,158,159,160,161,162,163,165,166,167,169,170,171,172,173,174,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,196,198,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247];
-  function aclarar(c, sube) { const x = c.getContext('2d', { willReadFrequently: true }), I = x.getImageData(0, 0, c.width, c.height), D = I.data, T = Uint8ClampedArray.from({ length: 256 }, (_, i) => 255 * (1 - (1 - i / 255) ** sube)); for (let i = 0; i < D.length; i++) if (i % 4 < 3) D[i] = T[D[i]]; x.putImageData(I, 0, 0); }
+  function aclarar(c, sube) { const x = c.getContext('2d', { willReadFrequently: true }), I = x.getImageData(0, 0, c.width, c.height), D = I.data, T = Uint8ClampedArray.from({ length: 256 }, (_, i) => { const v = i * sube; return v < 205 ? v : 205 + 50 * (1 - Math.exp(-(v - 205) / 50)); }); for (let i = 0; i < D.length; i++) if (i % 4 < 3) D[i] = T[D[i]]; x.putImageData(I, 0, 0); }
   // Corrige una foto oscura o con luz muy amarilla o azul. Se guía por lo más claro de toda la foto, no por la piel: así no aclara a una persona morena.
   function emparejarLuz(c) {
     const x = c.getContext('2d', { willReadFrequently: true }), I = x.getImageData(0, 0, c.width, c.height), D = I.data, H = new Uint32Array(256), L = (i) => D[i] * .3 + D[i + 1] * .59 + D[i + 2] * .11; let n = 0;
     for (let i = 0; i < D.length; i += 28) { if (D[i] === 136 && D[i + 1] === 136 && D[i + 2] === 136) continue; H[L(i) | 0]++; n++; }
-    const pc = (p) => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * p) v++; return v; }, alto = pc(.96), sube = alto < 140 ? Math.min(3.2, 1.3 / -Math.log(1 - Math.max(50, alto) / 255)) : 1, s = [0, 0, 0]; let k = 0;
+    const pc = (p) => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * p) v++; return v; }, alto = pc(.96), sube = alto < 140 ? Math.min(4, 205 / Math.max(45, alto)) : 1, s = [0, 0, 0]; let k = 0;
     for (let i = 0; i < D.length; i += 28) { const l = L(i), a = Math.max(D[i], D[i + 1], D[i + 2]), b = Math.min(D[i], D[i + 1], D[i + 2]); if (l < alto * .86 || a > 250 || (a - b) / a > .3) continue; for (let q = 0; q < 3; q++) s[q] += D[i + q]; k++; }
     const g = [1, 1, 1]; if (k > n * .01) { const m = (s[0] + s[1] + s[2]) / 3; for (let q = 0; q < 3; q++) g[q] = Math.max(.88, Math.min(1.14, 1 + (m / s[q] - 1) * .7)); }
     if (sube > 1.06) aclarar(c, sube);
@@ -433,11 +457,29 @@ const Rostro = (() => {
     return A.map((p, i) => { const q = f(p), d = [q[0] * ancho - ref.p[i][0], q[1] - ref.p[i][1], (q[2] - ref.mp[i][2]) * .85], l = Math.hypot(...d), k = l > 5 ? 5 / l : 1; return d.map((v) => v * k); });
   }
   // Lleva esas diferencias a todos los vértices cercanos, apagándose hacia la nuca y el cuello.
-  function mover(base, D, ref, rigido, hondo = 1) {
+  // Dónde está el iris dentro de cada ojo de la foto, medido desde el centro de los párpados y en anchos de ojo.
+  // Busca el disco más oscuro dentro de la abertura; el párpado de arriba suele tapar un poco, así que se ayuda con el de abajo.
+  function iris(foto, cara) {
+    const N = 640, D = datos(foto, N).data, L = (x, y) => { const j = ((y | 0) * N + (x | 0)) * 4; return D[j] * .3 + D[j + 1] * .59 + D[j + 2] * .11; };
+    return [[OJO_D, 33, 133, 159, 145], [OJO_I, 263, 362, 386, 374]].map(([an, a, b, t, u]) => {
+      const A = cara[a], B = cara[b], w = Math.hypot(A[0] - B[0], A[1] - B[1]); if (w < 8) return [0, 0];
+      const sx = B[0] > A[0] ? 1 : -1, ex = [(B[0] - A[0]) / w, (B[1] - A[1]) / w], ey = [-ex[1] * sx, ex[0] * sx], c = [(A[0] + B[0] + cara[t][0] + cara[u][0]) / 4, (A[1] + B[1] + cara[t][1] + cara[u][1]) / 4];
+      const loc = (p) => [(p[0] - c[0]) * ex[0] + (p[1] - c[1]) * ex[1], (p[0] - c[0]) * ey[0] + (p[1] - c[1]) * ey[1]], pol = an.map((i) => loc(cara[i])), arr = loc(cara[t])[1], aba = loc(cara[u])[1];
+      const dentro = (x, y) => { let s = false; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const [xi, yi] = pol[i], [xj, yj] = pol[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) s = !s; } return s; };
+      const muestras = []; let lo = 1e9, hi = 0; const st = Math.max(.5, w / 60);
+      for (let y = arr - 2; y <= aba + 2; y += st) for (let x = -w / 2; x <= w / 2; x += st) if (dentro(x, y)) { const l = L(c[0] + ex[0] * x + ey[0] * y, c[1] + ex[1] * x + ey[1] * y); muestras.push([x, y, l]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+      if (muestras.length < 30 || hi - lo < 25) return [0, 0];
+      const r = w * .21; let mejor = null, me = 1e9;
+      for (let cy = arr - r * .2; cy <= aba + r * .2; cy += st) for (let cx = -w * .3; cx <= w * .3; cx += st) { let s = 0, n = 0; for (const [x, y, l] of muestras) if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) { s += l; n++; } if (n < muestras.length * .12) continue; const v = s / n + (hi - lo) * .25 * (Math.abs(cy - (aba - r * .9)) / r) ** 2; if (v < me) { me = v; mejor = [cx, cy]; } }
+      if (!mejor) return [0, 0];
+      const ox = Math.max(-.2, Math.min(.2, mejor[0] / w)), oy = Math.max(-.14, Math.min(.14, mejor[1] / w)); return [ex[0] * ox + ey[0] * oy, ex[1] * ox + ey[1] * oy];
+    });
+  }
+  function mover(base, D, ref, rigido, hondo = 1, ir = null) {
     const o = new Float32Array(base), P = ref.p, n = P.length, ox = OVALO.map((i) => P[i]), mx = ox.reduce((s, p) => s + p[0], 0) / ox.length, my = ox.reduce((s, p) => s + p[1], 0) / ox.length, rx = Math.max(...ox.map((p) => p[0])) - mx, ry = Math.max(...ox.map((p) => p[1])) - my, frente = Math.min(...ox.map((p) => p[2])) - .5;
     const en = (x, y, z, s) => { let a = 0, b = 0, c = 0, w = 0, m = 1e9; for (let i = 0; i < n; i++) { const r = (P[i][0] - x) ** 2 + (P[i][1] - y) ** 2 + (P[i][2] - z) ** 2; if (r < m) m = r; } for (let i = 0; i < n; i++) { const r = (P[i][0] - x) ** 2 + (P[i][1] - y) ** 2 + (P[i][2] - z) ** 2, g = Math.exp((m - r) / (2 * s * s)); a += D[i][0] * g; b += D[i][1] * g; c += D[i][2] * g; w += g; } const f = Math.exp(-m / 16) / w; return [a * f, b * f, c * f]; };
     if (rigido) { // cada ojo se mueve entero, sin deformarse
-      for (const s of [-1, 1]) { const ids = []; let c = [0, 0, 0]; for (let i = 0; i < base.length; i += 3) if (Math.sign(base[i]) === s && base[i + 2] > ref.ojoZ) { ids.push(i); for (let q = 0; q < 3; q++) c[q] += base[i + q]; } if (!ids.length) continue; c = c.map((v) => v / ids.length); const anillo = s < 0 ? [33, 133, 159, 145] : [263, 362, 386, 374], d = [0, 1, 2].map((q) => anillo.reduce((t, j) => t + D[j][q], 0) / 4); for (const i of ids) { for (let q = 0; q < 3; q++) o[i + q] += d[q]; o[i + 2] -= 1.6 * hondo; } }
+      for (const s of [-1, 1]) { const ids = []; let c = [0, 0, 0]; for (let i = 0; i < base.length; i += 3) if (Math.sign(base[i]) === s && base[i + 2] > ref.ojoZ) { ids.push(i); for (let q = 0; q < 3; q++) c[q] += base[i + q]; } if (!ids.length) continue; c = c.map((v) => v / ids.length); const anillo = s < 0 ? [33, 133, 159, 145] : [263, 362, 386, 374], d = [0, 1, 2].map((q) => anillo.reduce((t, j) => t + D[j][q], 0) / 4); if (ir) { const k = s < 0 ? 0 : 1, p = (j) => [0, 1].map((q) => P[j][q] + D[j][q]), w = Math.hypot(p(anillo[0])[0] - p(anillo[1])[0], p(anillo[0])[1] - p(anillo[1])[1]); d[0] += ir[k][0] * w; d[1] -= ir[k][1] * w; } for (const i of ids) { for (let q = 0; q < 3; q++) o[i + q] += d[q]; o[i + 2] -= 1.6 * hondo; } }
       return o;
     }
     for (let i = 0; i < base.length; i += 3) { const d = en(base[i], base[i + 1], base[i + 2], .75); o[i] += d[0]; o[i + 1] += d[1]; o[i + 2] += d[2]; if (base[i + 2] > frente) o[i + 2] -= .55 * hondo * (1 - paso(.72, .95, Math.hypot((base[i] - mx) / rx, (base[i + 1] - my) / ry))); }
@@ -477,5 +519,5 @@ const Rostro = (() => {
     if (n < 4) return null; const baja = [199, 175, 152, 171, 396, 135, 364, 200].filter((i) => { const q = luz(...cara[i]); return q[0] * .3 + q[1] * .59 + q[2] * .11 < L * .6; }).length / 8;
     const lee = (id, k) => { const X = id.reduce((s, j, e) => s + cara[j][0] * k[e], 0), Y = id.reduce((s, j, e) => s + cara[j][1] * k[e], 0); let s = [0, 0, 0], q = 0; for (let j = -3; j <= 3; j += 3) for (let i = -3; i <= 3; i += 3) { const p = luz(X + i, Y + j); for (let e = 0; e < 3; e++) s[e] += p[e]; q++; } s = s.map((v) => v / q); const l = s[0] * .3 + s[1] * .59 + s[2] * .11, f = 1 - paso(.27, .5, l / L); return f < .05 ? null : { c: s.map((v) => v * .9), fuerza: f }; }; lee.baja = baja; return lee;
   }
-  return { mirarVivo, listoVivo: mirar, poros, prepararLado, texturaLado, lectorPelo, alinear, proyector, completar, texturaCabeza, mallaCabeza, lectorBarba, preparar, diferencias, mover, vestir, tratar, malla, barbaBaja, medirColores, MEJILLAS };
+  return { mirarVivo, listoVivo: mirar, poros, prepararLado, texturaLado, lectorPelo, alinear, proyector, completar, texturaCabeza, mallaCabeza, lectorBarba, preparar, diferencias, mover, iris, vestir, tratar, malla, barbaBaja, medirColores, MEJILLAS };
 })();
