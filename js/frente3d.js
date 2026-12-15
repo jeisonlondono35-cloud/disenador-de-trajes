@@ -86,6 +86,14 @@ const Frente3D = (() => {
         if (d.chaleco === 'pico') for (const s of [-1, 1]) { const b = [s > 0 ? .6 : .1, vv - .6]; capa(camino([[tx + .1, ty - 3], [tx + 2.7, ty - 12], [tx + 2, ty - 15.4], [tx + 5.4, ty - 13], [tx + 3.4, ty - 20, 4.8, vv + 5], b, [tx * .93, vv + 10, tx + .1, ty - 3]], s), VP, { h: 175, sombra: .5 }); trazo(camino([[tx + 4.7, ty - 13.8], [tx + 2.9, ty - 20.2, 4.5, vv + 5.2], [.9, vv + .2]], s, false), hilo, 1.4); }
         if (d.chaleco === 'chal') for (const s of [-1, 1]) { const b = [s > 0 ? .6 : .1, vv - .6]; capa(camino([[tx + .1, ty - 3], [tx + 4.8, ty - 15, 5.2, vv + 6.5], [3, vv + 1.6, ...b], [tx * .93, vv + 10, tx + .1, ty - 3]], s), VP, { h: 175, sombra: .5 }); trazo(camino([[tx + 1, ty - 6], [tx + 4.4, ty - 15.2, 4.9, vv + 6.6], [2.8, vv + 2, .9, vv + .2]], s, false), hilo, 1.4); }
         if (d.chaleco === 'solapa') for (const s of [-1, 1]) { capa(camino([[tx + .1, ty - 3], [tx + 3, ty - 12], [tx + 3.9, ty - 17], [tx + 2.1, ty - 17.6], [tx + 2.6, ty - 20, 4.4, vv + 5], [s > 0 ? .6 : .1, vv - .6], [tx * .93, vv + 10, tx + .1, ty - 3]], s), VP, { h: 175, sombra: .5 }); trazo(camino([[tx + 2.2, ty - 20.2, 4.1, vv + 5.2], [.9, vv + .2]], s, false), hilo, 1.4); }
+        { // forma: sombra suave hacia los costados y una luz leve en el pecho, para que el chaleco no se vea plano
+          a.save(); const un = new Path2D(); un.addPath(cpo); un.addPath(cpo2); a.clip(un); const g = a.createLinearGradient(...u([-19.9, 130]), ...u([19.9, 130])); [[0, 'rgba(0,0,0,.3)'], [.16, 'rgba(0,0,0,.08)'], [.3, 'rgba(0,0,0,0)'], [.5, 'rgba(255,255,255,.05)'], [.7, 'rgba(0,0,0,0)'], [.84, 'rgba(0,0,0,.08)'], [1, 'rgba(0,0,0,.3)']].forEach(([p, c]) => g.addColorStop(p, c)); a.fillStyle = g; a.fill(un);
+          const gb = a.createLinearGradient(...u([0, bajo + 5]), ...u([0, bajo - 2])); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,.18)'); a.fillStyle = gb; a.fill(un); a.restore();
+          // pespunte a mano a lo largo del borde delantero y del ruedo
+          const pes = (p) => { a.save(); a.setLineDash([3.2, 5.6]); trazo(p, hilo.replace(/[\d.]+\)$/, (v) => Math.min(.5, parseFloat(v) * 2.2) + ')'), 1.7, 120); a.restore(); };
+          pes(camino([[fx + .6, vv - 1.2], [fx + .6, bajo + (recto ? .3 : 2.5)], [3.1, bajo + (recto ? .3 : -.85)], [19.3, bajo + (recto ? .3 : 2.9)]], 1, false));
+          pes(camino([[fx - 2, bajo + (recto ? .3 : -.85)], [-19.3, bajo + (recto ? .3 : 2.9)]], 1, false));
+        }
         if (chCruz) [0, 2, 4].forEach((i) => { for (const x of [-3.4, 3.4]) botones.push([x, M.vb[i] - 1, .62]); }); else botonesCh(M, d).forEach((y) => botones.push([0, y, .62]));
       } else { a.save(); a.clip(escote); b.save(); capa(cpo, VP, { h: 150, sombra: .5 }); capa(cpo2, VP, { h: 160, sombra: .5 }); b.restore(); a.restore(); }
     }

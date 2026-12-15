@@ -3,7 +3,7 @@
 // Va aparte y de primero para que aparezca sin esperar al modelo 3D. Los textos están en EXPO y DIAPOS (js/catalogo.js) y las fotos en img/.
 const Expo = (() => {
   const $ = (s) => document.querySelector(s), E = $('#expo'), main = $('main'), quieto = () => document.documentElement.classList.contains('quieto') || matchMedia('(prefers-reduced-motion: reduce)').matches, SUAVE = 'cubic-bezier(.22,1,.36,1)';
-  const CAP = [{ k: 'traje', n: 'Traje', t: 'Tipos de traje', ops: EXPO.map((t) => ({ v: t.id, n: t.n, q: t.q, para: t.para, mira: t.mira, traje: t })) }, ...DIAPOS];
+  const CAP = [{ k: 'traje', n: 'Traje', t: 'Tipos de traje', ops: EXPO.map((t) => ({ v: t.id, n: t.n, q: t.q, para: t.para, como: t.como, favor: t.favor, mira: t.mira, traje: t })) }, ...DIAPOS];
   const ORDEN = CAP.flatMap((c) => c.ops.map((o) => c.k + '-' + o.v)), foto = (c, o) => `img/${c.k}-${o.v}.webp`;
   let elegir = null, pendiente = null, reloj, ic = 0, io = 0, traje = null, cambios = {}, visto = 0, capa = 0, pide = 0;
   // el pantalón «del corte» se muestra como el tipo que de verdad lleva ese corte
@@ -14,9 +14,9 @@ const Expo = (() => {
   function pintar(sentido, cambia) {
     const c = CAP[ic], o = c.ops[io], P = puesto(c.k), ultimo = !CAP[sigue(ic, 1)];
     $('#expoCap').textContent = c.t; $('#expoT').textContent = o.n; $('#expoQ').textContent = o.q;
-    $('#expoD').innerHTML = [['Para', o.para], ['Fíjate en', o.mira]].filter((f) => f[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+    $('#expoD').innerHTML = [['Ideal para', o.para], ['Cómo llevarlo', o.como], ['Le favorece', o.favor], ['Consejo', o.mira]].filter((f) => f[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
     $('#expoN').textContent = ic && P === o.v ? 'Así viene tu traje' : `${io + 1} de ${c.ops.length}`;
-    $('#elige').textContent = ultimo ? 'Elegir y verlo en 3D' : ic && P === o.v ? 'Dejarlo así' : 'Elegir este'; $('#atras').hidden = !ic;
+    $('#elige').textContent = ultimo ? 'Elegir y verlo en 3D' : ic && P === o.v ? 'Dejarlo así' : 'Me quedo con este'; $('#atras').hidden = !ic;
     if (cambia || !$('#minis').firstChild) {
       $('#minis').innerHTML = c.ops.map((q, i) => { const n = ORDEN.indexOf(c.k + '-' + q.v); return `<li><button type="button" data-op="${i}" aria-label="${q.n}"><i style="background-position:${n % 8 / 7 * 100}% ${(n / 8 | 0) / (Math.ceil(ORDEN.length / 8) - 1) * 100}%"></i></button></li>`; }).join('');
       $('#caps').innerHTML = CAP.map((q, i) => hay(q) ? `<li><button type="button" data-cap="${i}" ${i === ic ? 'aria-current="step"' : ''} ${i > visto ? 'disabled' : ''} class="${i < ic ? 'ya' : ''}">${q.n}</button></li>` : '').join('');
