@@ -295,7 +295,7 @@ const Vista3D = (() => {
           if (uAbreC > .5 && vO.z > 2. && vO.y > 140.6 && vO.y < 158.5 && abs(vO.x) < (vO.y < 147.6 ? 2. * (vO.y - 140.6) / 7. : 2. + 2.8 * (vO.y - 147.6) / 5.4) - .12) discard; // cuello abierto: la camisa se abre en V
           float cinta = mix(uRango.x, uRango.y, uPaso) + sin(vQ.x * .35 + vQ.z * .3) * 1.6;
           gPu = vec2((vO.x + 20.) / 40., (vO.y - 84.) / 74.); gCh = 0.; gPa = 0.; gRa = 0.;
-          ${saco ? 'if (uSin > 0. && clamp((150. * uAlto / 180. - vQ.y) / (74. * uAlto / 180.), 0., 1.) < uSin * 1.02) gCh = 1.;' : 'if (uSin > .5) gCh = 1.;'}
+          ${saco ? 'if (uSin > 0. && 1. - clamp((150. * uAlto / 180. - vQ.y) / (90. * uAlto / 180.), 0., 1.) < uSin * 1.02) gCh = 1.;' : 'if (uSin > .5) gCh = 1.;'}
           float den = step(0., gPu.x) * step(gPu.x, 1.) * step(0., gPu.y) * step(gPu.y, 1.) * mix(smoothstep(.12, .34, vF), smoothstep(-.05, .1, vF), gCh) * step(vB, mix(.4, .7, gCh));${saco ? '' : ' den *= 1. - smoothstep(150.6, 151.6, vO.y) * smoothstep(5.2, 5.7, abs(vO.x));'} // el cuello de la camisa no recibe el dibujo de la solapa
           gBo = den * texture2D(uBor, gPu).r;
           if (uPaso < 1. && vQ.y > cinta) { vec3 pv = texture2D(uPrev, vMapUv).rgb; if (min(pv.r, min(pv.g, pv.b)) < .9 || min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) > .8) diffuseColor.rgb = pv; } // lo que no alcanzó a pintarse antes no se ve blanco
@@ -306,7 +306,7 @@ const Vista3D = (() => {
           if (vPa < .5 || vPa > 1.5) { // el saco sin manchas: se quita la sombra ancha que traía pintada y se dejan costuras y bolsillos
             float gK = clamp(texture2D(uDet, vMapUv).g * 2., uPisoT, 1.5), gS = clamp(textureLod(uDet, vMapUv, 1.6).g * 2., uPisoT, 1.5), gW = clamp(textureLod(uDet, vMapUv, 5.2).g * 2., uPisoT, 1.5);
             float gE = smoothstep(.05, .5, gBo); diffuseColor.rgb *= pow(mix(clamp(gS / gW, .5, 1.1), 1., gE) * mix(.95, gW, .14) / mix(gK, gW, gE), 2.2); }
-          float h0 = uAlto / 180.; float fase = clamp((150. * h0 - vQ.y) / (74. * h0), 0., 1.);
+          float h0 = uAlto / 180.; float fase = 1. - clamp((150. * h0 - vQ.y) / (90. * h0), 0., 1.); // el saco se pone desde los hombros hacia abajo
           if (uTapa > .5 && (vPa < .5 || vPa > 1.5) && (vB > .4 || (vO.z < -3. && vO.y > 99.))) discard; // con el saco abierto puesto, la espalda y las mangas son las del saco
           if (uSin > 0. && fase < uSin * 1.02 && (vPa < .5 || vPa > 1.5) && vB < .3 && vQ.y < mix(96.9 - clamp(3.5 - abs(vQ.x) * .45, 0., 3.5) * (1. - uRecto) * step(0., vQ.z), 97.4 - 1.7 * step(abs(vQ.x), 2.5) * step(0., vQ.z), uCam) * h0 && vQ.y > 60. * h0) discard; // el faldón del saco no va con chaleco ni en camisa
           if (uSin > 0. && fase < uSin * 1.02 && vQ.y > 72. * h0) {
@@ -319,7 +319,7 @@ const Vista3D = (() => {
             else if (vQ.y > bajo) { if (uIgual < .5) diffuseColor.rgb = uChaleco * s; if (uEspR > .5 && vO.z < -2.) { float hy = vO.y - 107.5, hx = abs(vO.x), ra = step(uEspR, 1.5); diffuseColor.rgb = uEspCh * mix(.9 + .05 * sin(vO.x * 38. + vO.y * 38.) + .04 * sin(vO.x * 38. - vO.y * 38.), .9 + .1 * sin(vO.y * 60.), ra); if (uHeb < .5) hy = 9.; if (abs(hy) < 1.25 && hx < 9.5) { diffuseColor.rgb *= abs(hy) > 1.05 ? .55 : 1.12; if (hx < 2. && (hx > 1.5 || abs(hy) > .9 || hx < .2)) diffuseColor.rgb = vec3(.62, .58, .5); } else if (abs(hy) < 1.7 && hx < 9.7) diffuseColor.rgb *= .72; else if (hx < .18) diffuseColor.rgb *= .6; diffuseColor.rgb *= mix(.6, 1., smoothstep(-2., -2.4, vO.z)); gRa = .85 * ra; } diffuseColor.rgb *= smoothstep(0., .5, vQ.y - bajo) * .5 + .5; }
             else { if (uPanIgual < .5) diffuseColor.rgb = uPantalon * gPan; if (vPa < .5 || vPa > 1.5) diffuseColor.rgb /= mix(1., gPan, .9); diffuseColor.rgb *= mix(.6, 1., smoothstep(0., 4., bajo - mix(0., 3.7, cami) * h0 - vQ.y)); }
           }
-          if (uSin > 0. && uSin < 1.) totalEmissiveRadiance += vec3(.55, .75, 1.) * smoothstep(.03, 0., abs(fase - uSin * 1.02)) * step(fase, .985);` : ''}
+          if (uSin > 0. && uSin < 1.) totalEmissiveRadiance += vec3(.75, .58, .26) * smoothstep(.025, 0., abs(fase - uSin * 1.02)) * step(.015, fase) * step(fase, .985);` : ''}
           if (den > 0.) {
             vec4 pa = gCh > .5 ? texture2D(uF1, gPu) : texture2D(uF0, gPu);
             if (uPaso < 1. && vQ.y > cinta) pa = gCh > .5 ? texture2D(uV1, gPu) : texture2D(uV0, gPu);
@@ -907,7 +907,7 @@ const Vista3D = (() => {
     ult.alto = m.final; encuadrar(vista); dibujar(); girarBucle();
     const meta = d.saco === 'cerrado' ? 0 : 1, desde = m.sin || 0;
     const sin = !!meta; await si('piezas', ['camisa', 'tf', 'fb', 'botones', 'solapa', 'raso', 'tela', 'colorChaleco', 'chaleco', 'chBolsillo', 'chBajo', 'pieza', 'saco', 'cuello', 'colorCorbata', 'flor', 'panuelo', 'hiloBoton'], () => ponerFrente(m, d, m.bot[sin ? 1 : 0], sin));
-    if (m.meta !== meta) { m.meta = meta; const poner = (k) => { m.sin = desde + (meta - desde) * k; m.U.uSin.value = m.sin; }, forma = (k) => { poner(k); deformar(m, ult.d.cuerpo === m.tipo ? ult.d : d); }, T1 = QUIETO ? forma : transitar(m, forma); animar('saco', 1150, (k) => T1(k, poner)); }
+    if (m.meta !== meta) { m.meta = meta; const poner = (k) => { m.sin = desde + (meta - desde) * k; m.U.uSin.value = m.sin; }, forma = (k) => { poner(k); deformar(m, ult.d.cuerpo === m.tipo ? ult.d : d); }, T1 = QUIETO ? forma : transitar(m, forma); animar('saco', 1600, (k) => T1(k, poner)); }
     ult.m = m; await separar(m, d); clearTimeout(ocio); if (!sueltas.saco && (d.pose || 'natural') === 'natural') ocio = setTimeout(adelantar, 2500); else ocio = setTimeout(adelantarNoche, 1500);
   }
   let ocio = 0; const ocupado = () => Object.keys(anims).length > 0 || tomado;
@@ -1058,6 +1058,6 @@ const Vista3D = (() => {
     },
     // fotos de los lados que no cuadraron con la de frente y no se usaron
     get descartadas() { return malas; },
-    get interno() { return { VIDA, cielo, LUGAR, NOCHE, T, ren, esc, cam, ctr, grupo, cuerpos, anims, dibujar }; }
+    get interno() { return { VIDA, cielo, LUGAR, NOCHE, T, ren, esc, cam, ctr, grupo, cuerpos, anims, dibujar, sueltas }; }
   };
 })();

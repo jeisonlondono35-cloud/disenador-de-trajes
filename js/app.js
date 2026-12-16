@@ -423,7 +423,7 @@
   // la exposición: se elige un traje y queda listo para configurarlo paso a paso
   if (ini?.d) Expo.cerrar(); else Expo.abrir(d, !!guardado.actual);
   Expo.al((q) => {
-    elegido = true; if (q.traje) { recordar(); d = { ...d, ...q.traje.l, ...q.cambios, propia: '', bolsillo: 'tapa', ruedo: 'recto', pose: 'natural', expo: q.traje.id, saco: 'cerrado' }; tab = 'traje'; parte = ''; vista = 'todo'; trazo = false; Vista3D.vuelta(); anunciar(`${q.traje.n}. Toca lo que quieras cambiar.`); }
+    elegido = true; if (q.traje) { recordar(); d = { ...d, ...q.traje.l, ...q.cambios, propia: '', bolsillo: 'tapa', ruedo: 'recto', pose: 'natural', expo: q.traje.id, saco: q.cambios.saco === 'abierto' ? 'abierto' : 'cerrado' }; tab = 'traje'; parte = ''; vista = 'todo'; trazo = false; Vista3D.vuelta(); anunciar(`${q.traje.n}. Toca lo que quieras cambiar.`); }
     else if (q.ir === 'foto') { tab = 'cliente'; vista = 'rostro'; d.saco = 'cerrado'; }
     vistos.clear(); if (q.ir === 'seguir') panel(); else todo(true); c_foco();
   });

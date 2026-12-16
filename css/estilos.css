@@ -344,3 +344,12 @@ h1.otra b{letter-spacing:.06em}
 #expo .sello::before{content:"";width:30px;height:30px;border-radius:50%;background:#c3a25a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
 #expo.elegido .sello{animation:sello .82s cubic-bezier(.2,.9,.3,1.2) forwards}
 @keyframes sello{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}45%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}to{opacity:0;transform:translate(-50%,-50%) scale(.98)}}
+
+/* saco cerrado o abierto en la presentación */
+#abreSeg{position:absolute;z-index:4;top:18px;left:22px;display:flex;padding:3px;border-radius:999px;background:#ffffffd9;box-shadow:0 2px 10px #0b244722,inset 0 0 0 1px #0f42802e}
+#abreSeg[hidden]{display:none}
+#abreSeg button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:none;color:#0f4280;font:500 14px/1 Figtree,sans-serif;cursor:pointer;transition:background .25s,color .25s}
+#abreSeg button[aria-pressed=true]{background:#0b3567;color:#fff}
+#abreSeg button:focus-visible{outline:2px solid #c3a25a;outline-offset:2px}
+@media (max-width:820px){#abreSeg{top:auto;left:auto;bottom:86px;right:8px}#abreSeg>span{display:none}#abreSeg button{min-height:34px;padding:0 11px;font-size:13px}}
+#abreSeg>span{align-self:center;padding:0 8px 0 12px;font:500 13px/1 Figtree,sans-serif;color:#3c4d68}
