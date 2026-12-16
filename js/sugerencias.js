@@ -58,7 +58,7 @@ const Sugerir = (() => {
     const p = persona(d), piel = lum(d.piel), pelo = lum(d.colorPelo), canoso = pelo > 120 && Math.abs(parseInt(d.colorPelo.slice(1, 3), 16) - parseInt(d.colorPelo.slice(5, 7), 16)) < 40, fuerte = piel - pelo > 105, C = COLORES[p.piel], n = (k, v) => CAT[k].find((o) => o[0] === v)?.[1] || '', L = [];
     for (const g of ['sobrio', 'medio', 'atrevido']) L.push({ k: 'tela', t: 'Traje', v: C[g][0], n: n('tela', C[g][0]), por: C[g][1] });
     if (canoso) L[1] = { k: 'tela', t: 'Traje', v: '#3d4046', n: 'Gris carbón', por: 'El gris acompaña el pelo canoso y se ve distinguido.' };
-    const cam = fuerte || p.piel === 'oscura' ? ['#ffffff', p.piel === 'oscura' ? 'El blanco ilumina el rostro sobre piel oscura.' : 'Con pelo oscuro y piel clara, el blanco mantiene el contraste.'] : canoso ? ['#cfe0f2', 'El azul claro suaviza junto al pelo canoso.'] : p.piel === 'clara' ? ['#cfe0f2', 'Con poco contraste, un azul claro no borra el rostro.'] : ['#efe6d2', 'El marfil va con el tono cálido de la piel.'];
+    const cam = fuerte || p.piel === 'oscura' ? ['#ffffff', p.piel === 'oscura' ? 'El blanco ilumina el rostro sobre piel oscura.' : 'Con el pelo oscuro, el blanco mantiene el contraste en la cara.'] : canoso ? ['#cfe0f2', 'El azul claro suaviza junto al pelo canoso.'] : p.piel === 'clara' ? ['#cfe0f2', 'Con poco contraste, un azul claro no borra el rostro.'] : ['#efe6d2', 'El marfil va con el tono cálido de la piel.'];
     L.push({ k: 'camisa', t: 'Camisa', v: cam[0], n: n('camisa', cam[0]), por: cam[1] });
     const cor = { clara: ['#5a1a2a', 'El vino le da color a la cara.'], media: ['#2c4436', 'El verde botella resalta los tonos dorados de la piel.'], oscura: ['#c3a25a', 'El dorado brilla sobre una piel oscura.'] }[p.piel]; L.push({ k: 'colorCorbata', t: 'Corbata', v: cor[0], n: n('colorCorbata', cor[0]), por: cor[1] });
     return L.filter((q, i) => L.findIndex((r) => r.k === q.k && r.v === q.v) === i);
@@ -67,5 +67,32 @@ const Sugerir = (() => {
   // tela que se necesita, en metros (ancho de 1,50 m). Es una guía: el sastre decide.
   const metros = (d) => { let m = d.pieza === '3' ? 3.8 : 3.2; if (d.estatura > 185) m += .3; if (d.pecho > 114 || d.cintura > 108) m += .4; if (d.botones === '6') m += .2; if (['pinzas', 'amplio'].includes(d.pantalon)) m += .2; if (!d.propia && ['ventana', 'gales', 'raya'].includes(d.patron)) m += .3; return Math.round(m * 10) / 10; };
   const nBotones = (d) => ({ frente: +d.botones, manga: 8, chaleco: d.pieza === '3' ? ({ cruzado: 6, cruzliso: 6, alto: 6, escotado: 3, solapa: 4, pico: 4, chal: 4 }[d.chaleco] || 5) : 0 });
-  return { CLIMA, GUSTO, TIPOS, lista, favorecen, describe, metros, nBotones };
+  // CORTES: cómo es cada corte y a qué cuerpo le va. Sirve para explicarlo y para marcar el que le conviene.
+  const CORTES = {
+    clasico: { hombro: 'Estructurado, con hombrera delgada', cintura: 'Recta, sin apretar', pantalon: 'Recto', va: 'Contextura robusta, espalda ancha y quien quiere verse serio y formal.', evita: 'Si eres muy delgado: el saco se ve grande.' },
+    italiano: { hombro: 'Suave y natural, sin hombrera', cintura: 'Marcada, el saco un poco más corto', pantalon: 'Estrecho', va: 'Cuerpo atlético u hombros anchos con cintura delgada.', evita: 'Si tienes abdomen prominente: la cintura marcada lo resalta.' },
+    moderno: { hombro: 'Angosto y pegado', cintura: 'Ajustada, el saco corto', pantalon: 'Entallado', va: 'Contextura delgada, jóvenes y estatura baja: las líneas pegadas alargan.', evita: 'Si eres robusto: tira en botones y muslos.' },
+    holgado: { hombro: 'Natural y amplio', cintura: 'Suelta', pantalon: 'Amplio', va: 'Tierra caliente, comodidad y cuerpos grandes.', evita: 'Si eres bajo o delgado: la tela de más te hace ver más pequeño.' }
+  };
+  const corte = (d) => { const p = persona(d); return p.robusto ? ['clasico', 'Tu contextura luce mejor con un corte recto que no aprieta.'] : p.atletico ? ['italiano', 'Tus hombros anchos con la cintura marcada se ven en su punto.'] : p.delgado || p.bajo ? ['moderno', p.bajo ? 'Las líneas pegadas te hacen ver más alto.' : 'Un corte pegado le da forma a una figura delgada.'] : ['italiano', 'Para tu cuerpo, la cintura un poco marcada estiliza.']; };
+  // AJUSTES: cambios de una sola cosa que le convienen al traje que ya está hecho (no lo reemplazan)
+  function ajustes(d) {
+    const p = persona(d), oc = d.ocasion, clima = d.clima || 'templado', gusto = d.gusto || 'medio', L = [], pon = (k, v, por) => { if (v !== undefined && !L.some((q) => q.k === k)) L.push({ k, v, por }); };
+    const [ec, ep] = corte(d); pon('estilo', ec, ep);
+    const C = COLORES[p.piel][gusto]; if (oc === 'luto') pon('tela', '#17171a', 'Para luto, negro y sin adornos.'); else if (oc === 'gala') pon('tela', '#17171a', 'De noche y de gala, el negro es lo correcto.'); else if (!d.propia) pon('tela', C[0], C[1]);
+    if (p.bajo || p.robusto) pon('solapa', 'pico', 'La solapa de pico dibuja una V que alarga el cuerpo.');
+    if (p.robusto) pon('botones', '1', 'Con un botón la abertura baja y la figura se ve más larga.'); else if (p.bajo) pon('botones', '1', 'Un solo botón baja la V del saco y te hace ver más alto.'); else if (p.alto && p.atletico) pon('botones', '6', 'Tu estatura y tu pecho llevan muy bien el cruzado.');
+    if (p.robusto) pon('pantalon', 'recto', 'El pantalón recto cae limpio sin marcar el muslo.'); else if (p.delgado || p.bajo) pon('pantalon', 'entubado', 'Entallado, la pierna se ve más larga.');
+    if (p.bajo) pon('ruedo', 'recto', 'El ruedo sin vuelta no corta la pierna.'); else if (p.alto) pon('ruedo', 'vuelta', 'La vuelta en el ruedo equilibra una pierna larga.');
+    if ((p.bajo || p.robusto) && oc === 'negocios') pon('patron', 'raya', 'La raya vertical estiliza.');
+    if ((p.delgado || p.alto) && clima !== 'calor' && ['boda', 'graduacion', 'invitado'].includes(oc)) pon('pieza', '3', 'El chaleco le da cuerpo a la figura y luce aunque te quites el saco.');
+    if (clima === 'calor') { pon('pieza', '2', 'En tierra caliente, sin chaleco vas más fresco.'); pon('material', 'lino', 'El lino deja pasar el aire.'); } else if (clima === 'frio') pon('material', 'pano', 'El paño abriga en tierra fría.');
+    if (oc === 'gala') { pon('cuello', 'mono', 'En gala va moño.'); pon('raso', 'si', 'La solapa de raso es la de etiqueta.'); pon('zapato', 'oxford', 'Oxford, el zapato más formal.'); }
+    else if (oc === 'boda') pon('flor', '#ffffff', 'Una flor blanca en la solapa es el detalle de boda.');
+    else if (oc === 'coctel' || oc === 'verano') pon('cuello', 'nada', 'Sin corbata se ve fresco y actual.');
+    if (p.robusto || p.alto) pon('anchoCorbata', 'ancha', 'Una corbata ancha guarda la proporción con un pecho grande.'); else if (p.delgado) pon('anchoCorbata', 'fina', 'Una corbata fina va con una figura delgada.');
+    for (const f of favorecen(d)) if (f.k !== 'tela') pon(f.k, f.v, f.por);
+    return L.map((q) => ({ ...q, ya: String(d[q.k]) === String(q.v) }));
+  }
+  return { CLIMA, GUSTO, TIPOS, CORTES, corte, ajustes, lista, favorecen, describe, metros, nBotones };
 })();

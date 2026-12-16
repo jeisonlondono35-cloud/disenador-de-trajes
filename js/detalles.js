@@ -9,10 +9,21 @@ const Detalles = (() => {
     ojal: IGUAL, puntada: [['igual', 'Que no se note'], ...HILO], hiloBoton: [['igual', 'Igual al botón'], ...HILO],
     abertura: [['2', 'Dos aberturas', 'Cómodo al sentarse'], ['1', 'Una al centro', 'La más clásica'], ['0', 'Sin abertura', 'Limpia, para esmoquin']],
     ruedo: [['recto', 'Recto', 'Alarga la pierna'], ['vuelta', 'Con vuelta', 'Dobladillo de 4 cm a la vista']],
+    hombro: [['estructurado', 'Estructurado', 'Hombrera delgada, el más formal'], ['natural', 'Natural', 'Sin hombrera, cae suave'], ['napolitano', 'Napolitano', 'Manga fruncida en el hombro, relajado']],
+    largo: [['clasico', 'Clásico', 'Cubre todo el trasero'], ['corto', 'Corto', 'Más moderno, alarga la pierna'], ['largo', 'Largo', 'Para personas muy altas']],
+    mangaBot: [['4a', 'Cuatro que se abren', 'Ojales de verdad, de sastrería'], ['4', 'Cuatro cosidos', 'Los de siempre'], ['3', 'Tres cosidos', ''], ['0', 'Sin botones', 'Limpio, para esmoquin']],
+    pretina: [['presillas', 'Con presillas', 'Para usar correa'], ['ajuste', 'Ajustadores a los lados', 'Sin correa, más elegante'], ['tirantes', 'Botones para tirantes', 'Por dentro de la pretina']],
+    bolsTrasero: [['dos', 'Dos con botón'], ['uno', 'Uno con botón'], ['no', 'Sin bolsillos atrás', 'La caída más limpia']],
+    cuelloCamisa: [['ingles', 'Inglés', 'Puntas cerradas, el clásico'], ['italiano', 'Italiano', 'Puntas abiertas, para nudo grande'], ['botones', 'Abotonado', 'Para ir sin corbata'], ['palomita', 'Palomita', 'Para el moño de gala']],
+    puno: [['sencillo', 'Sencillo', 'Con botón'], ['frances', 'Francés', 'Doble, con mancuernas']],
+    mancuernas: [['plata', 'Plateadas'], ['dorado', 'Doradas'], ['onix', 'Negras de ónix']],
+    anchoCorbata: [['clasica', 'Clásica', '8 cm'], ['fina', 'Fina', '6 cm, moderna'], ['ancha', 'Ancha', '9 cm, para pecho grande']],
+    nudo: [['medio', 'Medio Windsor', 'El más usado'], ['simple', 'Sencillo', 'Pequeño, para cuello inglés'], ['windsor', 'Windsor', 'Grande, para cuello italiano']],
+    pisa: [['no', 'Sin pisacorbata'], ['#d4d7dc', 'Plateado'], ['#c9a45c', 'Dorado']],
     gafas: [['no', 'Sin gafas'], ['rect', 'Rectangulares'], ['redondas', 'Redondas'], ['cuadradas', 'Cuadradas'], ['aviador', 'Aviador']],
     colorGafas: [['#17171a', 'Negro'], ['#4b2a17', 'Carey'], ['#c9a45c', 'Dorado'], ['#b3b8bf', 'Plateado']], lente: [['claro', 'Transparente'], ['sol', 'De sol']]
   });
-  const BASE = { chBolsillo: 'ribete', chBajo: 'punta', chEspalda: 'raso', colorEspCh: 'forro', chHebilla: 'si', forroCh: 'forro', ini: '', iniLugar: 'puno', iniLetra: 'cursiva', iniHilo: '#c3a25a', frase: '', bolsillo: 'tapa', boletero: 'no', ojal: 'igual', puntada: 'igual', hiloBoton: 'igual', abertura: '2', ruedo: 'recto', gafas: 'no', colorGafas: '#17171a', lente: 'claro' };
+  const BASE = { chBolsillo: 'ribete', chBajo: 'punta', chEspalda: 'raso', colorEspCh: 'forro', chHebilla: 'si', forroCh: 'forro', ini: '', iniLugar: 'puno', iniLetra: 'cursiva', iniHilo: '#c3a25a', frase: '', bolsillo: 'tapa', boletero: 'no', ojal: 'igual', puntada: 'igual', hiloBoton: 'igual', abertura: '2', ruedo: 'recto', hombro: 'estructurado', largo: 'clasico', mangaBot: '4', pretina: 'presillas', bolsTrasero: 'dos', cuelloCamisa: 'ingles', puno: 'sencillo', mancuernas: 'plata', anchoCorbata: 'clasica', nudo: 'medio', pisa: 'no', gafas: 'no', colorGafas: '#17171a', lente: 'claro' };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), css = (c, k = 1, a = 1) => `rgba(${c.map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join()},${a})`;
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const LETRA = { cursiva: ['400 1px "Pinyon Script","Snell Roundhand","Segoe Script",cursive', 1.28], clasica: ['400 1px Marcellus,Didot,Georgia,serif', 1], bloque: ['600 1px Figtree,system-ui,sans-serif', .95] };

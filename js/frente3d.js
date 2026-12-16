@@ -62,10 +62,14 @@ const Frente3D = (() => {
     }
     if (d.cuello === 'mono' && !dama) capa(camino([[-3, M.nudo + 4], [3, M.nudo + 4], [2.6, M.nudo - 1], [-2.6, M.nudo - 1]]), css(cam, .86), { h: 110, borde: 0 });
     if (cinta) { // corbata completa, con su dibujo
-      const y = M.nudo - (dama ? 0 : .5), n = camino([[-1.5, y - .2], [1.5, y - .2], [2.5, y - 14, 3.5, y - 30], [3.9, y - 42], [0, y - 46], [-3.9, y - 42], [-3.5, y - 30], [-2.5, y - 14, -1.5, y - .2]]), P = lienzo(48, 48), q = P.getContext('2d'); q.fillStyle = css(cor, .95); q.fillRect(0, 0, 48, 48); const cl = css(cor.map((v) => v + (255 - v) * .6));
+      const y = M.nudo - (dama ? 0 : .5), K = { fina: .74, ancha: 1.16 }[d.anchoCorbata] || 1, n = camino([[-1.5, y - .2], [1.5, y - .2], [2.5 * K, y - 14, 3.5 * K, y - 30], [3.9 * K, y - 42], [0, y - 46], [-3.9 * K, y - 42], [-3.5 * K, y - 30], [-2.5 * K, y - 14, -1.5, y - .2]]), P = lienzo(48, 48), q = P.getContext('2d'); q.fillStyle = css(cor, .95); q.fillRect(0, 0, 48, 48); const cl = css(cor.map((v) => v + (255 - v) * .6));
       if (d.patronCorbata === 'rayas') { q.strokeStyle = cl; q.lineWidth = 8; for (const i of [-48, 0, 48]) { q.beginPath(); q.moveTo(i - 4, -4); q.lineTo(i + 52, 52); q.stroke(); } } else if (d.patronCorbata === 'puntos') { q.fillStyle = cl; for (const [i, j] of [[12, 12], [36, 36]]) { q.beginPath(); q.arc(i, j, 4, 0, 7); q.fill(); } } else { q.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 48; i += 4) q.fillRect(0, i, 48, 1); }
-      a.save(); a.clip(escote); capa(n, a.createPattern(P, 'repeat'), { h: 170, raso: 190, sombra: .5, borde: .25 }); a.clip(n); const g = a.createLinearGradient(...u([-3.4, 0]), ...u([3.4, 0])); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(.36, 'rgba(255,255,255,.16)'); g.addColorStop(.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.36)'); a.fillStyle = g; a.fill(n);
+      a.save(); a.clip(escote); capa(n, a.createPattern(P, 'repeat'), { h: 170, raso: 190, sombra: .5, borde: .25 }); a.clip(n); const g = a.createLinearGradient(...u([-3.4 * K, 0]), ...u([3.4 * K, 0])); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(.36, 'rgba(255,255,255,.16)'); g.addColorStop(.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.36)'); a.fillStyle = g; a.fill(n);
       a.strokeStyle = 'rgba(0,0,0,.3)'; a.lineWidth = 7; a.filter = 'blur(4px)'; a.stroke(camino([[.1, y - .4], [.5, y - 4, .2, y - 8]], 1, false)); a.restore();
+      if (d.pisa && d.pisa !== 'no' && !dama) { // pisacorbata: una barra de metal que cruza la corbata
+        const yb = y - 13, w = 2.4 * K + 1, [x0, y0] = u([-w, yb + .35]), [x1, y1] = u([w, yb - .35]), m = rgb(d.pisa), G = a.createLinearGradient(0, Math.min(y0, y1), 0, Math.max(y0, y1)); [[0, css(m, 1.25)], [.45, css(m, .8)], [.55, css(m, 1.1)], [1, css(m, .6)]].forEach(([p, c]) => G.addColorStop(p, c));
+        a.save(); a.shadowColor = 'rgba(0,0,0,.45)'; a.shadowBlur = 6; a.shadowOffsetY = 3; a.fillStyle = G; a.beginPath(); a.roundRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0), 4); a.fill(); a.restore();
+      }
       if (dama) capa(camino([[-2.1, y + 2.6], [2.1, y + 2.6], [1.5, y - .6], [-1.5, y - .6]]), css(cor, .9), { h: 190, raso: 190, sombra: .5 });
     }
 
