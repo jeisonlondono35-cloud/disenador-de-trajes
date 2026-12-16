@@ -245,7 +245,7 @@ const Vista3D = (() => {
     m.tV = cruda();
     // frente del saco (0), del chaleco (1) y los de la versión anterior, para la transición
     { const W = Frente3D.W, H = Frente3D.H; m.f = [0, 1].map(() => ({ tc: plana(W, H, 1), tr: plana(W / 2, H / 2), tv: plana(W, H, 1), trv: plana(W / 2, H / 2), id: '', idv: '', bot: null, botv: null })); }
-    m.U = { uPrev: { value: m.tV }, uPaso: { value: 1 }, uDet: { value: nor(im.detalle) }, uSin: { value: 0 }, uPinza: { value: 0 }, uPisoT: { value: .4 }, uMen: { value: new T.Vector4(0, 1, 0, 0) }, uTapa: { value: 0 }, uAbreC: { value: 0 }, uAoC: { value: .8 }, uHeb: { value: 1 }, uRecto: { value: 0 }, uEspR: { value: 0 }, uEspCh: { value: new T.Color() }, uCamisa: { value: new T.Color() }, uChaleco: { value: new T.Color() }, uIgual: { value: 1 }, uAlto: { value: 180 }, uAxila: { value: 17 }, uF0: { value: m.f[0].tc }, uF1: { value: m.f[1].tc }, uR0: { value: m.f[0].tr }, uR1: { value: m.f[1].tr }, uV0: { value: m.f[0].tv }, uV1: { value: m.f[1].tv }, uBor: { value: tex(Frente3D.borrador(tipo)) }, uRango: { value: new T.Vector2(-6, 186) }, uLinea: { value: null }, uCraneo: { value: new T.Vector4() }, uPelo: { value: new T.Color() }, uVello: { value: 0 }, uCorto: { value: 0 }, uFoto: { value: null }, uPro: { value: new T.Matrix4() }, uHayFoto: { value: 0 }, uPoro: { value: tex(lienzo(4)) }, uFoto2: { value: null }, uPro2: { value: [0, 1, 2, 3].map(() => new T.Matrix4()) }, uDir2: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 0, 1)) }, uEsp2: { value: 0 }, uRapa: { value: new Float32Array(12).fill(1) }, uRapaY: { value: new T.Vector2(160, 10) }, uHay2: { value: 0 }, uZOre: { value: 0 }, uIni: { value: null }, uLiso: { value: 0 }, uVuelta: { value: 0 }, uCam: { value: 0 }, uCamV: { value: 0 }, uPantalon: { value: new T.Color() }, uPanIgual: { value: 1 }, uCinto: { value: new T.Color() }, uFosa: { value: [0, 1].map(() => new T.Vector3(0, -99, 0)) } };
+    m.U = { uPrev: { value: m.tV }, uPaso: { value: 1 }, uDet: { value: nor(im.detalle) }, uSin: { value: 0 }, uMete: { value: 0 }, uSinG: { value: 0 }, uPinza: { value: 0 }, uPisoT: { value: .4 }, uMen: { value: new T.Vector4(0, 1, 0, 0) }, uTapa: { value: 0 }, uAbreC: { value: 0 }, uAoC: { value: .8 }, uHeb: { value: 1 }, uRecto: { value: 0 }, uEspR: { value: 0 }, uEspCh: { value: new T.Color() }, uCamisa: { value: new T.Color() }, uChaleco: { value: new T.Color() }, uIgual: { value: 1 }, uAlto: { value: 180 }, uAxila: { value: 17 }, uF0: { value: m.f[0].tc }, uF1: { value: m.f[1].tc }, uR0: { value: m.f[0].tr }, uR1: { value: m.f[1].tr }, uV0: { value: m.f[0].tv }, uV1: { value: m.f[1].tv }, uBor: { value: tex(Frente3D.borrador(tipo)) }, uRango: { value: new T.Vector2(-6, 186) }, uLinea: { value: null }, uCraneo: { value: new T.Vector4() }, uPelo: { value: new T.Color() }, uVello: { value: 0 }, uCorto: { value: 0 }, uFoto: { value: null }, uPro: { value: new T.Matrix4() }, uHayFoto: { value: 0 }, uPoro: { value: tex(lienzo(4)) }, uFoto2: { value: null }, uPro2: { value: [0, 1, 2, 3].map(() => new T.Matrix4()) }, uDir2: { value: [0, 1, 2, 3].map(() => new T.Vector3(0, 0, 1)) }, uEsp2: { value: 0 }, uRapa: { value: new Float32Array(12).fill(1) }, uRapaY: { value: new T.Vector2(160, 10) }, uHay2: { value: 0 }, uZOre: { value: 0 }, uIni: { value: null }, uLiso: { value: 0 }, uVuelta: { value: 0 }, uCam: { value: 0 }, uCamV: { value: 0 }, uPantalon: { value: new T.Color() }, uPanIgual: { value: 1 }, uCinto: { value: new T.Color() }, uFosa: { value: [0, 1].map(() => new T.Vector3(0, -99, 0)) } };
     m.U.uIni.value = tex(lienzo(4), 1);
     { const a = new Float32Array(128); for (let i = 0; i < 128; i++) a[i] = Cabello3D.linea(i / 127 * 180); const t = new T.DataTexture(a, 128, 1, T.RedFormat, T.FloatType); t.needsUpdate = true; m.U.uLinea.value = t; }
     const nC = nor(im.normal), nK = nor(im.cabezaN), F = (o) => new T.MeshPhysicalMaterial(o), n = (k) => new T.Vector2(k, k);
@@ -287,15 +287,15 @@ const Vista3D = (() => {
     const hilo = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); hilo.needsUpdate = true;
     const animable = (mat, saco) => {
       const tela = mat.userData.tela = { uTela: { value: hilo }, uTelaK: { value: new T.Vector3(6, 0, 0) }, uFibra: { value: new T.Vector3() } };
-      mat.customProgramCacheKey = () => 'sastre28' + saco;
+      mat.customProgramCacheKey = () => 'sastre29' + saco;
       mat.onBeforeCompile = (h) => {
         Object.assign(h.uniforms, m.U, tela);
         viva(h); h.vertexShader = h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${saco ? 'transformed += sinTapa * uLiso + pechoD * uSin;' : 'transformed += normal * .24 * step(.8, brazo); // el puño queda por fuera de la muñeca'}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${saco ? 'if (uLiso > 0. && dot(lisoN, lisoN) > .1) objectNormal = normalize(mix(objectNormal, lisoN, uLiso)); float gPe = length(pechoN) * uSin; if (gPe > .01) objectNormal = normalize(mix(objectNormal, normalize(pechoN), gPe));' : ''}`); h.vertexShader = 'attribute vec3 sinTapa,lisoN,pechoD,pechoN;uniform float uLiso,uCam,uSin;attribute vec3 cero;attribute float frente,pant;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;\n' + h.vertexShader.replace('#include <project_vertex>', 'vB=brazo;vPa=pant;vQ=position;vO=cero;vF=frente;vEx=normalMatrix*vec3(1.,0.,0.);vEy=normalMatrix*vec3(0.,1.,0.);\n#include <project_vertex>');
-        h.fragmentShader = 'uniform sampler2D uTela;uniform vec3 uTelaK,uFibra;uniform sampler2D uPrev,uDet;uniform sampler2D uIni;uniform float uPisoT,uPaso,uSin,uTapa,uAbreC,uRecto,uEspR,uHeb,uIgual,uAlto,uAxila,uVuelta,uPinza,uCam,uCamV,uPanIgual;uniform vec3 uCamisa,uEspCh,uChaleco,uPantalon,uCinto;uniform sampler2D uF0,uF1,uR0,uR1,uV0,uV1,uBor;uniform vec2 uRango;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;vec2 gPu;float gPa,gCh,gBo,gRa;vec4 gRe;\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        h.fragmentShader = 'uniform sampler2D uTela;uniform vec3 uTelaK,uFibra;uniform sampler2D uPrev,uDet;uniform sampler2D uIni;uniform float uPisoT,uPaso,uSin,uMete,uSinG,uTapa,uAbreC,uRecto,uEspR,uHeb,uIgual,uAlto,uAxila,uVuelta,uPinza,uCam,uCamV,uPanIgual;uniform vec3 uCamisa,uEspCh,uChaleco,uPantalon,uCinto;uniform sampler2D uF0,uF1,uR0,uR1,uV0,uV1,uBor;uniform vec2 uRango;varying float vB,vF,vPa;varying vec3 vQ,vO,vEx,vEy;vec2 gPu;float gPa,gCh,gBo,gRa;vec4 gRe;\n// al ponerse el saco: cuándo cubre cada parte (0 = primero). Manga derecha de la muñeca al hombro, luego la espalda, la izquierda y al final el frente\nfloat sacoFase(float h0) { if (uMete < .5) return 1. - clamp((150. * h0 - vQ.y) / (90. * h0), 0., 1.); float al = clamp((vO.y - 84.) / 66., 0., 1.); if (vB > .5 || (vO.y > 112. && abs(vO.x) > uAxila)) return 1. - (vO.x < 0. ? .04 + .3 * al : .5 + .3 * al); float fr = acos(clamp(-vO.z / max(length(vO.xz), .001), -1., 1.)) / 3.1416; return 1. - (.3 + .3 * fr + .12 * step(0., vO.x)); }\n' + h.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           if (uAbreC > .5 && vO.z > 2. && vO.y > 140.6 && vO.y < 158.5 && abs(vO.x) < (vO.y < 147.6 ? 2. * (vO.y - 140.6) / 7. : 2. + 2.8 * (vO.y - 147.6) / 5.4) - .12) discard; // cuello abierto: la camisa se abre en V
           float cinta = mix(uRango.x, uRango.y, uPaso) + sin(vQ.x * .35 + vQ.z * .3) * 1.6;
           gPu = vec2((vO.x + 20.) / 40., (vO.y - 84.) / 74.); gCh = 0.; gPa = 0.; gRa = 0.;
-          ${saco ? 'if (uSin > 0. && 1. - clamp((150. * uAlto / 180. - vQ.y) / (90. * uAlto / 180.), 0., 1.) < uSin * 1.02) gCh = 1.;' : 'if (uSin > .5) gCh = 1.;'}
+          ${saco ? 'if (uSin > 0. && sacoFase(uAlto / 180.) < uSin * 1.02) gCh = 1.;' : 'if (uSin > .5) gCh = 1.;'}
           float den = step(0., gPu.x) * step(gPu.x, 1.) * step(0., gPu.y) * step(gPu.y, 1.) * mix(smoothstep(.12, .34, vF), smoothstep(-.05, .1, vF), gCh) * step(vB, mix(.4, .7, gCh));${saco ? '' : ' den *= 1. - smoothstep(150.6, 151.6, vO.y) * smoothstep(5.2, 5.7, abs(vO.x));'} // el cuello de la camisa no recibe el dibujo de la solapa
           gBo = den * texture2D(uBor, gPu).r;
           if (uPaso < 1. && vQ.y > cinta) { vec3 pv = texture2D(uPrev, vMapUv).rgb; if (min(pv.r, min(pv.g, pv.b)) < .9 || min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) > .8) diffuseColor.rgb = pv; } // lo que no alcanzó a pintarse antes no se ve blanco
@@ -306,9 +306,9 @@ const Vista3D = (() => {
           if (vPa < .5 || vPa > 1.5) { // el saco sin manchas: se quita la sombra ancha que traía pintada y se dejan costuras y bolsillos
             float gK = clamp(texture2D(uDet, vMapUv).g * 2., uPisoT, 1.5), gS = clamp(textureLod(uDet, vMapUv, 1.6).g * 2., uPisoT, 1.5), gW = clamp(textureLod(uDet, vMapUv, 5.2).g * 2., uPisoT, 1.5);
             float gE = smoothstep(.05, .5, gBo); diffuseColor.rgb *= pow(mix(clamp(gS / gW, .5, 1.1), 1., gE) * mix(.95, gW, .14) / mix(gK, gW, gE), 2.2); }
-          float h0 = uAlto / 180.; float fase = 1. - clamp((150. * h0 - vQ.y) / (90. * h0), 0., 1.); // el saco se pone desde los hombros hacia abajo
+          float h0 = uAlto / 180.; float fase = sacoFase(h0); // el saco se pone desde los hombros hacia abajo (o brazo por brazo)
           if (uTapa > .5 && (vPa < .5 || vPa > 1.5) && (vB > .4 || (vO.z < -3. && vO.y > 99.))) discard; // con el saco abierto puesto, la espalda y las mangas son las del saco
-          if (uSin > 0. && fase < uSin * 1.02 && (vPa < .5 || vPa > 1.5) && vB < .3 && vQ.y < mix(96.9 - clamp(3.5 - abs(vQ.x) * .45, 0., 3.5) * (1. - uRecto) * step(0., vQ.z), 97.4 - 1.7 * step(abs(vQ.x), 2.5) * step(0., vQ.z), uCam) * h0 && vQ.y > 60. * h0) discard; // el faldón del saco no va con chaleco ni en camisa
+          if (uSin > 0. && (uMete > .5 ? uSinG > .85 : fase < uSin * 1.02) && (vPa < .5 || vPa > 1.5) && vB < .3 && vQ.y < mix(96.9 - clamp(3.5 - abs(vQ.x) * .45, 0., 3.5) * (1. - uRecto) * step(0., vQ.z), 97.4 - 1.7 * step(abs(vQ.x), 2.5) * step(0., vQ.z), uCam) * h0 && vQ.y > 60. * h0) discard; // el faldón del saco no va con chaleco ni en camisa
           if (uSin > 0. && fase < uSin * 1.02 && vQ.y > 72. * h0) {
             float s = pow(clamp(texture2D(uDet, vMapUv).g * 2., .45, 1.3), 1.8);
             float cami = uPaso < 1. && vQ.y > cinta ? uCamV : uCam, bajo = mix((97. - clamp(3.5 - abs(vQ.x) * .45, 0., 3.5) * (1. - uRecto) * step(0., vQ.z)), 101.2, cami) * h0;
@@ -319,7 +319,7 @@ const Vista3D = (() => {
             else if (vQ.y > bajo) { if (uIgual < .5) diffuseColor.rgb = uChaleco * s; if (uEspR > .5 && vO.z < -2.) { float hy = vO.y - 107.5, hx = abs(vO.x), ra = step(uEspR, 1.5); diffuseColor.rgb = uEspCh * mix(.9 + .05 * sin(vO.x * 38. + vO.y * 38.) + .04 * sin(vO.x * 38. - vO.y * 38.), .9 + .1 * sin(vO.y * 60.), ra); if (uHeb < .5) hy = 9.; if (abs(hy) < 1.25 && hx < 9.5) { diffuseColor.rgb *= abs(hy) > 1.05 ? .55 : 1.12; if (hx < 2. && (hx > 1.5 || abs(hy) > .9 || hx < .2)) diffuseColor.rgb = vec3(.62, .58, .5); } else if (abs(hy) < 1.7 && hx < 9.7) diffuseColor.rgb *= .72; else if (hx < .18) diffuseColor.rgb *= .6; diffuseColor.rgb *= mix(.6, 1., smoothstep(-2., -2.4, vO.z)); gRa = .85 * ra; } diffuseColor.rgb *= smoothstep(0., .5, vQ.y - bajo) * .5 + .5; }
             else { if (uPanIgual < .5) diffuseColor.rgb = uPantalon * gPan; if (vPa < .5 || vPa > 1.5) diffuseColor.rgb /= mix(1., gPan, .9); diffuseColor.rgb *= mix(.6, 1., smoothstep(0., 4., bajo - mix(0., 3.7, cami) * h0 - vQ.y)); }
           }
-          if (uSin > 0. && uSin < 1.) totalEmissiveRadiance += vec3(.75, .58, .26) * smoothstep(.025, 0., abs(fase - uSin * 1.02)) * step(.015, fase) * step(fase, .985);` : ''}
+          if (uSin > 0. && uSin < 1.) totalEmissiveRadiance += vec3(.75, .58, .26) * smoothstep(mix(.025, .012, uMete), 0., abs(fase - uSin * 1.02)) * step(.015, fase) * step(fase, .985) * mix(1., .45 * step(.5, vB + step(112., vO.y) * step(uAxila, abs(vO.x))), uMete);` : ''}
           if (den > 0.) {
             vec4 pa = gCh > .5 ? texture2D(uF1, gPu) : texture2D(uF0, gPu);
             if (uPaso < 1. && vQ.y > cinta) pa = gCh > .5 ? texture2D(uV1, gPu) : texture2D(uV0, gPu);
@@ -715,11 +715,43 @@ const Vista3D = (() => {
         p[i] = x; p[i + 1] = y; p[i + 2] = z;
       }
       if (PD && !o.userData.zona) sumarPose(m, p, a, b, hom);
+      if (m.mete && !o.userData.zona) meterBrazos(m, p, b);
       if (!o.userData.zona && m.tipo === 'caballero') afinar(m, p);
       if (PN && !o.userData.zona) { const na = o.geometry.attributes.normal; for (let i = 0; i < PN.length; i += 3) { const X = NR[i] + PN[i], Y = NR[i + 1] + PN[i + 1], Z = NR[i + 2] + PN[i + 2], l = Math.hypot(X, Y, Z) || 1; na.array[i] = X / l; na.array[i + 1] = Y / l; na.array[i + 2] = Z / l; } na.needsUpdate = true; }
       if (!o.userData.zona) m.posCuerpo = p; o.geometry.attributes.position.needsUpdate = true; o.frustumCulled = false;
     }
     m.veces = (m.veces || 0) + 1; colocar(m); m.g.scale.setScalar(esq); m.g.position.y = -(m.baja || 0) * esq; return m.alto * esq;
+  }
+
+  // Para meter el brazo en la manga: el brazo gira desde el hombro hacia atrás y un poco afuera (m.mete = [derecho, izquierdo], de 0 a 1)
+  function meterBrazos(m, p, b) {
+    if (!m.hombro) { const a = m.geo.cuerpo.p, t = { '-1': [0, 0, 0, 0], 1: [0, 0, 0, 0] }; for (let i = 0, v = 0; i < a.length; i += 3, v++) if (b[v] > .3 && b[v] < .7 && a[i + 1] > 125) { const q = t[Math.sign(a[i]) || 1]; q[0] += a[i]; q[1] += a[i + 1]; q[2] += a[i + 2]; q[3]++; } m.hombro = {}; for (const k in t) { const q = t[k]; m.hombro[k] = q[3] ? [q[0] / q[3], q[1] / q[3], q[2] / q[3]] : [k * 17, 143, 0]; } }
+    const H = m.alto / 180;
+    for (const sd of [-1, 1]) {
+      const amt = m.mete[sd < 0 ? 0 : 1]; if (!amt) continue; const [px, py, pz] = m.hombro[sd].map((c, i) => i === 1 ? c * H : c * H);
+      for (let i = 0, v = 0; i < p.length; i += 3, v++) { const w = b[v]; if (w < .02 || Math.sign(p[i]) !== sd) continue;
+        const f = amt * w * w * (3 - 2 * w), atras = .9 * f, afuera = .5 * f * sd, codo = Math.min(1, Math.max(0, (py - 30 * H - p[i + 1]) / (8 * H))) * .7 * f; // el antebrazo se dobla un poco hacia atrás
+        let x = p[i] - px, y = p[i + 1] - py, z = p[i + 2] - pz;
+        let c = Math.cos(atras), s = Math.sin(atras), y2 = y * c - z * s; z = y * s + z * c; y = y2;
+        if (codo) { const ey = -30 * H * Math.cos(atras), ez = -30 * H * Math.sin(atras); let yy = y - ey, zz = z - ez; c = Math.cos(-codo); s = Math.sin(-codo); const y3 = yy * c - zz * s; zz = yy * s + zz * c; y = y3 + ey; z = zz + ez; } // el codo se dobla: el antebrazo sube hacia la espalda
+        c = Math.cos(afuera); s = Math.sin(afuera); const x2 = x * c - y * s; y = x * s + y * c; x = x2;
+        p[i] = x + px; p[i + 1] = y + py; p[i + 2] = z + pz; }
+    }
+  }
+
+  // Ponerse el saco de verdad: mete el brazo derecho en la manga, el saco pasa por la espalda, mete el izquierdo y se acomoda
+  function ponerseSaco(m, d) {
+    const dd = () => (ult.d.cuerpo === m.tipo ? ult.d : d), U = m.U, liso = (x) => x * x * (3 - 2 * x);
+    const tramos = [[0, .3, [0, 0], [1, 0]], [.36, .62, [1, 0], [0, 1]], [.7, .94, [0, 1], [0, 0]]]; let T1 = null, cual = -1;
+    const fin = () => { if (m.meteFin !== fin) return; m.meteFin = null; m.mete = null; m.sin = 0; U.uSin.value = 0; U.uMete.value = 0; U.uSinG.value = 0; deformar(m, dd()); };
+    m.meteFin?.(); m.meteFin = fin; U.uMete.value = 1; U.uSinG.value = 1;
+    animar('saco', 3400, (u) => {
+      if (m.meteFin !== fin) return; if (u >= 1) { fin(); return; }
+      U.uSin.value = 1 - u; const i = tramos.findIndex((t) => u >= t[0] && u < t[1]);
+      if (i < 0) return; const [u0, u1, A, B] = tramos[i], k = liso((u - u0) / (u1 - u0));
+      if (i !== cual) { cual = i; T1 = transitar(m, (q) => { m.mete = [A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q]; m.sin = i < 2 ? 1 : 1 - q; deformar(m, dd(), m.sin); }); }
+      T1(Math.max(k, 1e-4)); U.uSinG.value = i < 2 ? 1 : 1 - k;
+    }, (x) => x);
   }
 
   // Pasa de una forma a otra sin recalcular el cuerpo en cada cuadro: calcula la primera y la última y mezcla.
@@ -907,7 +939,7 @@ const Vista3D = (() => {
     ult.alto = m.final; encuadrar(vista); dibujar(); girarBucle();
     const meta = d.saco === 'cerrado' ? 0 : 1, desde = m.sin || 0;
     const sin = !!meta; await si('piezas', ['camisa', 'tf', 'fb', 'botones', 'solapa', 'raso', 'tela', 'colorChaleco', 'chaleco', 'chBolsillo', 'chBajo', 'pieza', 'saco', 'cuello', 'colorCorbata', 'flor', 'panuelo', 'hiloBoton'], () => ponerFrente(m, d, m.bot[sin ? 1 : 0], sin));
-    if (m.meta !== meta) { m.meta = meta; const poner = (k) => { m.sin = desde + (meta - desde) * k; m.U.uSin.value = m.sin; }, forma = (k) => { poner(k); deformar(m, ult.d.cuerpo === m.tipo ? ult.d : d); }, T1 = QUIETO ? forma : transitar(m, forma); animar('saco', 1600, (k) => T1(k, poner)); }
+    if (m.meta !== meta) { m.meteFin?.(); m.meta = meta; if (!meta && desde > .5 && !QUIETO && grupo === m.g && (d.pose || 'natural') === 'natural' && !anims.pose) { ponerseSaco(m, d); } else { const poner = (k) => { m.sin = desde + (meta - desde) * k; m.U.uSin.value = m.sin; }, forma = (k) => { poner(k); deformar(m, ult.d.cuerpo === m.tipo ? ult.d : d); }, T1 = QUIETO ? forma : transitar(m, forma); animar('saco', 1600, (k) => T1(k, poner)); } }
     ult.m = m; await separar(m, d); clearTimeout(ocio); if (!sueltas.saco && (d.pose || 'natural') === 'natural') ocio = setTimeout(adelantar, 2500); else ocio = setTimeout(adelantarNoche, 1500);
   }
   let ocio = 0; const ocupado = () => Object.keys(anims).length > 0 || tomado;
